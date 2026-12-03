@@ -662,7 +662,11 @@ class DiscussChannel(models.Model):
             usuarios = self._alma_responsable()
         if not usuarios:
             return
+        # El portal manda a veces un CÓDIGO («sin_ia») y no una frase: eso no
+        # se le enseña a nadie (David, 03-12-2026). Solo las frases.
         motivo = self.alma_motivo_relevo
+        if motivo and re.fullmatch(r"[a-z0-9_]+", motivo):
+            motivo = False
         mensaje = (
             self.env._(
                 "%(nombre)s espera a una persona: %(motivo)s",
