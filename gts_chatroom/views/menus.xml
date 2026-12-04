@@ -16,6 +16,19 @@
         action="action_chatroom_chats"
         sequence="5"
     />
+    <!-- El panel del ChatRoom, como el de un call center (David,
+         04-12-2026): static/src/panel.js. -->
+    <record id="action_chatroom_panel" model="ir.actions.client">
+        <field name="name">Panel</field>
+        <field name="tag">gts_chatroom.panel</field>
+    </record>
+    <menuitem
+        id="menu_chatroom_panel"
+        name="Panel"
+        parent="menu_chatroom_root"
+        action="action_chatroom_panel"
+        sequence="6"
+    />
     <!-- Una bandeja por canal, como los buzones de Outlook. Las secciones
          y sus vistas las crea el código al dar de alta un canal
          (models/gts_chatroom_canal.py). -->
