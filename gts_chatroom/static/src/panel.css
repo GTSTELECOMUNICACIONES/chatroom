@@ -1,0 +1,40 @@
+/* El panel del ChatRoom: cifras grandes en color y columnas con scroll. */
+.o-gts-Panel-cifra {
+    border-radius: 0.75rem;
+    padding: 1rem 1.25rem;
+    color: #fff;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+    height: 100%;
+}
+.o-gts-Panel-numero {
+    font-size: 2.6rem;
+    font-weight: 700;
+    line-height: 1;
+    margin-bottom: 0.35rem;
+}
+.o-gts-Panel .o-rojo { background: #dc3545; color: #fff; }
+.o-gts-Panel .o-naranja { background: #fd7e14; color: #fff; }
+.o-gts-Panel .o-azul { background: #0d6efd; color: #fff; }
+.o-gts-Panel .o-morado { background: #6f42c1; color: #fff; }
+.o-gts-Panel .o-verde { background: #198754; color: #fff; }
+.o-gts-Panel-alto .o-gts-Panel-columna { max-height: 26rem; }
+.o-gts-Panel-medio .o-gts-Panel-columna { max-height: 18rem; }
+.o-gts-Panel-fila { border-radius: 0.5rem; padding: 0.35rem 0.5rem; }
+.o-gts-Panel-fila:hover { background: rgba(0, 0, 0, 0.05); }
+.o-gts-Panel-icono { width: 1.5rem; text-align: center; }
+.o-gts-Panel-avatar {
+    width: 1.75rem;
+    height: 1.75rem;
+    border-radius: 50%;
+    background: #0d6efd;
+    color: #fff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+}
+.o-gts-Panel .o-latido { animation: o-gts-latido 1.6s ease-in-out infinite; }
+@keyframes o-gts-latido {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(220, 53, 69, 0.55); }
+    50% { box-shadow: 0 0 0 10px rgba(220, 53, 69, 0); }
+}

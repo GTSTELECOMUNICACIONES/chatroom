@@ -1,0 +1,161 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<templates xml:space="preserve">
+
+    <t t-name="gts_chatroom.PanelFila">
+        <button class="o-gts-Panel-fila btn w-100 text-start d-flex align-items-center gap-2" t-on-click="() => this.abrir(fila)">
+            <span class="o-gts-Panel-icono" t-esc="fila.icono"/>
+            <span class="flex-grow-1 text-truncate">
+                <span class="fw-bold" t-esc="fila.nombre"/>
+                <span class="d-block small text-muted text-truncate">
+                    <t t-esc="fila.buzon"/><t t-if="fila.canal"> · <t t-esc="fila.canal"/></t>
+                    <t t-if="mostrarOperador and fila.operador"> · <t t-esc="fila.operador"/></t>
+                </span>
+            </span>
+            <span t-if="mostrarTiempo" class="badge rounded-pill" t-att-class="fila.tarde ? 'text-bg-danger' : 'text-bg-light border'" t-esc="tiempo(fila.minutos)"/>
+        </button>
+    </t>
+
+    <t t-name="gts_chatroom.PanelColumna">
+        <div class="o-gts-Panel-columna card h-100">
+            <div class="card-header d-flex align-items-center gap-2" t-att-class="clase">
+                <i t-att-class="'fa fa-fw ' + icono" role="presentation"/>
+                <span class="fw-bold flex-grow-1" t-esc="titulo"/>
+                <span class="badge rounded-pill bg-white text-dark" t-esc="filas.length"/>
+            </div>
+            <div class="card-body p-1 overflow-auto">
+                <t t-if="!filas.length">
+                    <div class="text-muted small text-center p-3" t-esc="vacio"/>
+                </t>
+                <t t-foreach="filas" t-as="fila" t-key="fila.id">
+                    <t t-call="gts_chatroom.PanelFila"/>
+                </t>
+            </div>
+        </div>
+    </t>
+
+    <t t-name="gts_chatroom.Panel">
+        <div class="o-gts-Panel o_action h-100 overflow-auto p-3 bg-view">
+            <t t-set="d" t-value="estado.datos"/>
+            <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+                <h2 class="m-0 me-3">Panel del ChatRoom</h2>
+                <button class="btn btn-sm rounded-pill" t-att-class="!estado.buzon ? 'btn-primary' : 'btn-outline-secondary'" t-on-click="() => this.elegir(false)">🗂️ Todos</button>
+                <t t-foreach="d.buzones or []" t-as="b" t-key="b.id">
+                    <button class="btn btn-sm rounded-pill" t-att-class="estado.buzon === b.id ? 'btn-primary' : 'btn-outline-secondary'" t-on-click="() => this.elegir(b.id)">
+                        <t t-esc="b.icono"/> <t t-esc="b.nombre"/>
+                    </button>
+                </t>
+                <span class="ms-auto small text-muted"><i class="fa fa-refresh me-1" role="presentation"/>En vivo · <t t-esc="hora"/></span>
+            </div>
+
+            <t t-if="d">
+                <div class="row g-3 mb-3">
+                    <div class="col-6 col-lg">
+                        <div class="o-gts-Panel-cifra o-rojo" t-att-class="{ 'o-latido': d.cifras.tarde }">
+                            <div class="o-gts-Panel-numero" t-esc="d.cifras.esperando"/>
+                            <div class="fw-bold">Esperando a una persona</div>
+                            <div class="small" t-if="d.cifras.esperando">
+                                La que más: <t t-esc="tiempo(d.cifras.espera_maxima)"/>
+                                <t t-if="d.cifras.tarde"> · <t t-esc="d.cifras.tarde"/> pasan de <t t-esc="d.minutos_aviso"/> min</t>
+                            </div>
+                            <div class="small" t-else="">Nadie esperando</div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-lg">
+                        <div class="o-gts-Panel-cifra o-naranja">
+                            <div class="o-gts-Panel-numero" t-esc="d.cifras.contestadas"/>
+                            <div class="fw-bold">Contestadas, sin asignar</div>
+                            <div class="small">Nadie se las ha quedado</div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-lg">
+                        <div class="o-gts-Panel-cifra o-azul">
+                            <div class="o-gts-Panel-numero" t-esc="d.cifras.asignadas"/>
+                            <div class="fw-bold">Las atiende un operador</div>
+                            <div class="small"><t t-esc="d.operadores.length"/> operador(es)</div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-lg">
+                        <div class="o-gts-Panel-cifra o-morado">
+                            <div class="o-gts-Panel-numero" t-esc="d.cifras.ia"/>
+                            <div class="fw-bold">Con la IA</div>
+                            <div class="small">Contesta sola</div>
+                        </div>
+                    </div>
+                    <div class="col-12 col-lg">
+                        <div class="o-gts-Panel-cifra o-verde">
+                            <div class="o-gts-Panel-numero" t-esc="d.cifras.resueltas_hoy"/>
+                            <div class="fw-bold">Resueltas hoy</div>
+                            <div class="small">Cerradas desde las 00:00</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row g-3">
+                    <div class="col-12 col-lg-4 o-gts-Panel-alto">
+                        <t t-call="gts_chatroom.PanelColumna">
+                            <t t-set="titulo" t-value="'Esperando a una persona'"/>
+                            <t t-set="icono" t-value="'fa-bell'"/>
+                            <t t-set="clase" t-value="'o-rojo'"/>
+                            <t t-set="filas" t-value="d.esperando"/>
+                            <t t-set="vacio" t-value="'Nadie esperando. ¡Bien!'"/>
+                            <t t-set="mostrarTiempo" t-value="true"/>
+                        </t>
+                    </div>
+                    <div class="col-12 col-lg-4 o-gts-Panel-alto">
+                        <div class="o-gts-Panel-columna card h-100">
+                            <div class="card-header d-flex align-items-center gap-2 o-azul">
+                                <i class="fa fa-fw fa-headphones" role="presentation"/>
+                                <span class="fw-bold flex-grow-1">Por operador</span>
+                                <span class="badge rounded-pill bg-white text-dark" t-esc="d.cifras.asignadas"/>
+                            </div>
+                            <div class="card-body p-2 overflow-auto">
+                                <div t-if="!d.operadores.length" class="text-muted small text-center p-3">Nadie tiene conversaciones asignadas.</div>
+                                <t t-foreach="d.operadores" t-as="op" t-key="op.nombre">
+                                    <div class="o-gts-Panel-operador mb-2">
+                                        <div class="d-flex align-items-center gap-2 px-1">
+                                            <span class="o-gts-Panel-avatar" t-esc="op.nombre.slice(0, 1)"/>
+                                            <span class="fw-bold flex-grow-1 text-truncate" t-esc="op.nombre"/>
+                                            <span class="badge rounded-pill text-bg-primary" t-esc="op.total"/>
+                                        </div>
+                                        <t t-foreach="op.conversaciones" t-as="fila" t-key="fila.id">
+                                            <t t-call="gts_chatroom.PanelFila"/>
+                                        </t>
+                                    </div>
+                                </t>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-12 col-lg-4 o-gts-Panel-alto">
+                        <t t-call="gts_chatroom.PanelColumna">
+                            <t t-set="titulo" t-value="'Contestadas, sin asignar'"/>
+                            <t t-set="icono" t-value="'fa-reply'"/>
+                            <t t-set="clase" t-value="'o-naranja'"/>
+                            <t t-set="filas" t-value="d.contestadas"/>
+                            <t t-set="vacio" t-value="'Ninguna sin dueño.'"/>
+                        </t>
+                    </div>
+                    <div class="col-12 col-lg-6 o-gts-Panel-medio">
+                        <t t-call="gts_chatroom.PanelColumna">
+                            <t t-set="titulo" t-value="'Con la IA'"/>
+                            <t t-set="icono" t-value="'fa-magic'"/>
+                            <t t-set="clase" t-value="'o-morado'"/>
+                            <t t-set="filas" t-value="d.ia"/>
+                            <t t-set="vacio" t-value="'La IA no lleva ninguna ahora.'"/>
+                        </t>
+                    </div>
+                    <div class="col-12 col-lg-6 o-gts-Panel-medio">
+                        <t t-call="gts_chatroom.PanelColumna">
+                            <t t-set="titulo" t-value="'Resueltas hoy'"/>
+                            <t t-set="icono" t-value="'fa-check'"/>
+                            <t t-set="clase" t-value="'o-verde'"/>
+                            <t t-set="filas" t-value="d.resueltas"/>
+                            <t t-set="vacio" t-value="'Todavía ninguna hoy.'"/>
+                            <t t-set="mostrarOperador" t-value="true"/>
+                        </t>
+                    </div>
+                </div>
+            </t>
+        </div>
+    </t>
+
+</templates>
