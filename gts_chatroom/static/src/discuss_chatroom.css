@@ -42,3 +42,10 @@
     background-color: var(--gray-300, rgba(0, 0, 0, 0.08));
     font-weight: 600;
 }
+
+/* En el móvil, en el ChatRoom no hay pestañas abajo (discuss_chatroom.js).
+   Rama 18: la barra no lleva el número de pestañas en la clase (eso es de la
+   19); se esconde cuando no tiene ningún botón. */
+.o-mail-MessagingMenu-navbar:not(:has(.o-mail-MessagingMenu-tab)) {
+    display: none !important;
+}

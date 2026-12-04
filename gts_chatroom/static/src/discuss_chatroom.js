@@ -4,6 +4,7 @@ import { Thread } from "@mail/core/common/thread_model";
 import { Record } from "@mail/core/common/record";
 import { DiscussClientAction } from "@mail/core/public_web/discuss_client_action";
 import { DiscussApp } from "@mail/core/public_web/discuss_app_model";
+import { MessagingMenu } from "@mail/core/public_web/messaging_menu";
 import {
     DiscussSidebar,
     discussSidebarItemsRegistry,
@@ -271,6 +272,14 @@ patch(DiscussClientAction.prototype, {
         super.setup(...arguments);
         // Antes de pintar: el lateral se dibuja ya filtrado.
         vista.soloChatroom = Boolean(this.props.action?.context?.gts_chatroom);
+        if (vista.soloChatroom && this.store.discuss.activeTab === "main") {
+            // En el móvil, la pestaña «main» de Odoo (los buzones) pinta la
+            // bandeja de entrada de avisos internos en vez de la lista: se
+            // empieza por la lista. Rama 18: no hay pestaña «notification»;
+            // cualquier otra que no sea «main» enseña la lista
+            // (mail.MessagingMenu.content y mail.Discuss de la 18).
+            this.store.discuss.activeTab = "channel";
+        }
     },
     async restoreDiscussThread(props) {
         if (!vista.soloChatroom) {
@@ -620,3 +629,47 @@ threadActionsRegistry
         open: ({ owner, thread }) => cambiarRelevo(owner, thread, "action_alma_resolver"),
         sequence: 7,
     }));
+
+// ---------------------------------------------------------------------
+// EN EL MÓVIL (David, 04-12-2026): Odoo no pinta el lateral sino su menú de
+// mensajes, con TODO (avisos internos, reservas, reuniones, chats) y las
+// pestañas de abajo. En el ChatRoom solo van las conversaciones de los
+// buzones conectados (WhatsApp, Messenger, Instagram), sin pestañas ni
+// avisos sueltos. Desde el icono de conversaciones de siempre se ve todo.
+//
+// RAMA 18 (comprobado en ~/ref/odoo-18.0/addons/mail/static/src):
+// - las pestañas son «main» (los buzones de Odoo: pinta la bandeja de
+//   entrada en vez de la lista), «chat» y «channel»; no hay «notification»
+//   ni `visibleStandaloneMessages` (eso es de la 19);
+// - `store.menuThreads` filtra por pestaña con `tabToThreadType`, y una
+//   conversación de pasarela («gateway») no cae en NINGUNA: la lista se
+//   hace aquí, con el mismo criterio de «se ve» que `menuThreads`
+//   (`displayToSelf` o con avisos), y la más reciente arriba;
+// - la barra de pestañas no lleva el número de pestañas en la clase: se
+//   esconde por CSS cuando no tiene botones (discuss_chatroom.css).
+// ---------------------------------------------------------------------
+
+function chatroomEnMovil(menu) {
+    return vista.soloChatroom && menu.env.inDiscussApp && menu.ui.isSmall;
+}
+
+patch(MessagingMenu.prototype, {
+    get threads() {
+        if (!chatroomEnMovil(this)) {
+            return super.threads;
+        }
+        return Object.values(this.store.Thread.records)
+            .filter(
+                (thread) =>
+                    thread.channel_type === "gateway" &&
+                    (thread.displayToSelf || thread.needactionMessages.length > 0) &&
+                    delBuzon(thread)
+            )
+            .sort(
+                (a, b) => compareDatetime(b.lastInterestDt, a.lastInterestDt) || b.id - a.id
+            );
+    },
+    get tabs() {
+        return chatroomEnMovil(this) ? [] : super.tabs;
+    },
+});
