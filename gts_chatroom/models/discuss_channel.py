@@ -231,6 +231,8 @@ class DiscussChannel(models.Model):
         nuestra. Es lo mas nuevo que se sabe aunque los relojes no casen, asi
         que no se descarta por viejo."""
         self.ensure_one()
+        if "cortada" in estado and self.gateway_id:
+            self.sudo().gateway_id._alma_aplicar_corte(estado)
         if "bloqueado" in estado and (
             confirmado or not self.alma_estado_en or emitido_en >= self.alma_estado_en
         ):
@@ -332,6 +334,7 @@ class DiscussChannel(models.Model):
             "gts_canal_id": self.gateway_id.id or False,
             "gts_buzon_id": self.sudo().gateway_id.gts_buzon_id.id or False,
             "gts_spam": self.alma_motivo_bloqueo == "spam",
+            **self.sudo().gateway_id._gts_datos_corte(),
         }
 
     @api.model
