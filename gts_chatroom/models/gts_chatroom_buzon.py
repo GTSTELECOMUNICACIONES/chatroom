@@ -205,6 +205,7 @@ class GtsChatroomBuzon(models.Model):
                         "nombre": canal.name or canal.canal_etiqueta,
                         "canal": canal.canal_etiqueta,
                         "numero": canal.canal_numero or "",
+                        **canal._gts_datos_corte(),
                     }
                     for canal in buzon.canal_ids.filtered(
                         lambda g: g.gateway_type == "alma"

@@ -1,3 +1,4 @@
+import json
 import secrets
 
 from odoo import api, fields, models
@@ -60,6 +61,61 @@ class MailGateway(models.Model):
             if vals.get("gateway_type") == "alma":
                 self._alma_completar_claves(vals)
         return super().create(mvals)
+
+    # CUENTA CORTADA (David y Carlos, 04-12-2026): la prueba de GTS Racing
+    # caducó y el portal rechazó todo lo que salía durante cuatro días sin que
+    # nadie lo viera. El corte es de la cuenta, no de una conversación: va por
+    # pasarela, y la pantalla pone una banda roja y no deja escribir.
+    # En un parámetro y no en un campo: sin columna nueva, una instancia que
+    # se trae el código sin actualizar el módulo no se rompe (gts.es, esta
+    # misma mañana, con `alma_reconectar`).
+
+    def _gts_clave_corte(self):
+        return f"gts_chatroom.corte.{self.id}"
+
+    def _gts_corte(self):
+        self.ensure_one()
+        crudo = (
+            self.env["ir.config_parameter"].sudo().get_param(self._gts_clave_corte())
+        )
+        try:
+            datos = json.loads(crudo) if crudo else {}
+        except ValueError:
+            datos = {}
+        return datos if isinstance(datos, dict) else {}
+
+    def _gts_datos_corte(self):
+        """Lo que pinta la banda roja; vacío si no hay pasarela."""
+        corte = self[:1]._gts_corte() if self else {}
+        return {
+            "gts_cortada": bool(corte.get("cortada")),
+            "gts_corte_titulo": corte.get("titulo") or False,
+            "gts_corte_explicacion": corte.get("explicacion") or False,
+        }
+
+    def _alma_aplicar_corte(self, datos):
+        """Copia el corte que manda el portal (en el `estado` de una
+        conversación o en el 402 de /enviar) y avisa a las pantallas."""
+        self.ensure_one()
+        if not isinstance(datos, dict) or "cortada" not in datos:
+            return
+        nuevo = {}
+        if datos.get("cortada"):
+            nuevo = {
+                "cortada": True,
+                "motivo": datos.get("corte_motivo") or False,
+                "titulo": datos.get("corte_titulo")
+                or self.env._("El envío está cortado"),
+                "explicacion": datos.get("corte_explicacion") or False,
+            }
+        if nuevo == self._gts_corte():
+            return
+        self.env["ir.config_parameter"].sudo().set_param(
+            self._gts_clave_corte(), json.dumps(nuevo) if nuevo else False
+        )
+        self.env["discuss.channel"].sudo().search(
+            [("gateway_id", "=", self.id)]
+        )._gts_avisar_cola()
 
     def _alma_aplicar_reconectar(self, reconectar, motivo):
         """Una actividad por canal, sin repetir; se cierra sola al volver

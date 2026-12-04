@@ -897,6 +897,9 @@ class MailGatewayAlma(models.AbstractModel):
             self._alma_marcar_fallido(record, str(error))
             return
         datos = self._alma_json(respuesta)
+        # El 402 de una cuenta cortada trae el corte (Carlos, 04-12-2026): es
+        # la única ocasión de avisar a quien escribe sin que entre nada antes.
+        record.sudo().gateway_channel_id.gateway_id._alma_aplicar_corte(datos)
         if not self._alma_ok(respuesta, datos):
             texto = self._alma_texto_error(respuesta, datos)
             record.sudo().write(

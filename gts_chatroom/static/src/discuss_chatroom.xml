@@ -10,7 +10,23 @@
         </div>
     </t>
 
+    <!-- CUENTA CORTADA: la banda roja, arriba del lateral y en el sitio del
+         cuadro de escribir (David, 04-12-2026). -->
+    <t t-name="gts_chatroom.CuentaCortada">
+        <div class="o-gts-CuentaCortada alert alert-danger m-0 rounded-0 border-0 border-top p-3" role="alert">
+            <div class="fw-bold"><i class="fa fa-exclamation-triangle me-2" role="presentation"/><t t-esc="titulo or 'El envío está cortado'"/></div>
+            <div t-if="explicacion" class="small mt-1" t-esc="explicacion"/>
+            <div class="small mt-1 fw-bold">No se puede escribir: lo que se enviara no llegaría al cliente.</div>
+        </div>
+    </t>
+
     <t t-name="gts_chatroom.Buzon">
+        <div t-if="visible and corte and !store.discuss.isSidebarCompact" class="mx-2 mb-2 rounded overflow-hidden">
+            <t t-call="gts_chatroom.CuentaCortada">
+                <t t-set="titulo" t-value="corte.titulo"/>
+                <t t-set="explicacion" t-value="corte.explicacion"/>
+            </t>
+        </div>
         <div t-if="visible" class="o-gts-Buzon mx-2 mb-2 p-2 rounded border bg-view">
             <div class="d-flex align-items-center gap-2">
                 <span class="o-gts-Buzon-icono" t-esc="elegido ? elegido.icono : '🗂️'"/>
@@ -94,14 +110,22 @@
          (core/public_web/discuss.xml); mail.DiscussContent es de la 19. -->
     <t t-inherit="mail.Discuss" t-inherit-mode="extension">
         <xpath expr="//Composer" position="replace">
-            <t t-if="gtsSinAtender" t-call="gts_chatroom.AtenderParaEscribir"/>
+            <t t-if="gtsCortada" t-call="gts_chatroom.CuentaCortada">
+                <t t-set="titulo" t-value="thread.gts_corte_titulo"/>
+                <t t-set="explicacion" t-value="thread.gts_corte_explicacion"/>
+            </t>
+            <t t-elif="gtsSinAtender" t-call="gts_chatroom.AtenderParaEscribir"/>
             <t t-else="">$0</t>
         </xpath>
     </t>
 
     <t t-inherit="mail.ChatWindow" t-inherit-mode="extension">
         <xpath expr="//Composer" position="replace">
-            <t t-if="gtsSinAtender" t-call="gts_chatroom.AtenderParaEscribir"/>
+            <t t-if="gtsCortada" t-call="gts_chatroom.CuentaCortada">
+                <t t-set="titulo" t-value="thread.gts_corte_titulo"/>
+                <t t-set="explicacion" t-value="thread.gts_corte_explicacion"/>
+            </t>
+            <t t-elif="gtsSinAtender" t-call="gts_chatroom.AtenderParaEscribir"/>
             <t t-else="">$0</t>
         </xpath>
     </t>

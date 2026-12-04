@@ -200,6 +200,9 @@ patch(Thread.prototype, {
         this.gts_canal_id = Record.attr(false);
         this.gts_buzon_id = Record.attr(false);
         this.gts_spam = Record.attr(false);
+        this.gts_cortada = Record.attr(false);
+        this.gts_corte_titulo = Record.attr(false);
+        this.gts_corte_explicacion = Record.attr(false);
     },
     _computeDiscussAppCategory() {
         if (this.channel_type === "gateway" && this.gts_cola) {
@@ -414,6 +417,25 @@ export class GtsBuzon extends Component {
 
     get pendientes() {
         return (this.store.discuss.gts_esperando?.threads || []).filter(delBuzon).length;
+    }
+
+    /** El corte de alguno de mis canales: lo que llega en vivo con las
+     * conversaciones manda sobre lo cargado al abrir. */
+    get corte() {
+        const hilos = Object.values(this.store.Thread?.records || {}).filter(
+            (t) => t.channel_type === "gateway" && t.gts_canal_id
+        );
+        const vivo = hilos.find((t) => t.gts_cortada);
+        if (vivo) {
+            return { titulo: vivo.gts_corte_titulo, explicacion: vivo.gts_corte_explicacion };
+        }
+        const conocidos = new Set(hilos.map((t) => t.gts_canal_id));
+        const canal = this.estado.buzones
+            .flatMap((b) => b.canales)
+            .find((c) => c.gts_cortada && !conocidos.has(c.id));
+        return canal
+            ? { titulo: canal.gts_corte_titulo, explicacion: canal.gts_corte_explicacion }
+            : false;
     }
 
     avisar() {
@@ -652,6 +674,17 @@ function sinAtender(thread) {
 }
 
 const atenderAntesDeEscribir = {
+    /** CUENTA CORTADA (David, 04-12-2026): «tiene que haber un cartel por
+     * todos lados». Mientras el portal diga que la cuenta está cortada, no
+     * se escribe: lo que se escribiera no saldría. */
+    get gtsCortada() {
+        const thread = this.thread;
+        return (
+            thread?.model === "discuss.channel" &&
+            thread.channel_type === "gateway" &&
+            Boolean(thread.gts_cortada)
+        );
+    },
     get gtsSinAtender() {
         return sinAtender(this.thread);
     },
