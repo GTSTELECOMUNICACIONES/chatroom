@@ -5,6 +5,8 @@ import { fields } from "@mail/core/common/record";
 import { DiscussClientAction } from "@mail/core/public_web/discuss_client_action";
 import { DiscussApp } from "@mail/core/public_web/discuss_app_model";
 import { MessagingMenu } from "@mail/core/public_web/messaging_menu";
+import { DiscussContent } from "@mail/core/public_web/discuss_content";
+import { ChatWindow } from "@mail/core/common/chat_window";
 import {
     DiscussSidebar,
     discussSidebarItemsRegistry,
@@ -41,6 +43,8 @@ import { session } from "@web/session";
  *    Mientras haya conversaciones sin atender, una bolita roja parpadea y
  *    pita cada pocos segundos (se puede silenciar).
  * 6. «Pasar a otra persona» en la cabecera del chat.
+ * 7. En la bandeja de entrada NO se escribe (David, 04-12-2026): en vez del
+ *    cuadro de escribir, «Atender: me la quedo».
  *
  * Lo que no es del portal (otras pasarelas) sigue en el apartado «ChatRoom».
  */
@@ -592,6 +596,35 @@ threadActionsRegistry
         open: ({ owner, thread }) => cambiarRelevo(owner, thread, "action_alma_resolver"),
         sequence: 7,
     });
+
+// ---------------------------------------------------------------------
+// SIN ATENDER NO SE ESCRIBE (David, 04-12-2026): contestó a una clienta
+// desde la bandeja de entrada sin cogerla, el mensaje salió y la
+// conversación quedó «atendida» sin operador; desde el portal no se podía ni
+// coger. Como un correo: se abre y se lee, pero para contestar primero hay
+// que quedársela. En el sitio del cuadro de escribir, el botón. Vale en el
+// ChatRoom y en la pantalla de conversaciones de siempre.
+// ---------------------------------------------------------------------
+
+function sinAtender(thread) {
+    return (
+        thread?.model === "discuss.channel" &&
+        thread.channel_type === "gateway" &&
+        thread.gts_cola === "esperando"
+    );
+}
+
+const atenderAntesDeEscribir = {
+    get gtsSinAtender() {
+        return sinAtender(this.thread);
+    },
+    async gtsAtender() {
+        await cambiarRelevo(this, this.thread, "action_alma_atender");
+    },
+};
+
+patch(DiscussContent.prototype, atenderAntesDeEscribir);
+patch(ChatWindow.prototype, atenderAntesDeEscribir);
 
 // ---------------------------------------------------------------------
 // EN EL MÓVIL (David, 04-12-2026): Odoo no pinta el lateral sino su menú de

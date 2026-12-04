@@ -74,4 +74,28 @@
         </xpath>
     </t>
 
+    <!-- Sin atender no se escribe: el botón en el sitio del cuadro. -->
+    <t t-name="gts_chatroom.AtenderParaEscribir">
+        <div class="o-gts-AtenderParaEscribir d-flex flex-wrap align-items-center justify-content-center gap-2 border-top bg-200 p-2">
+            <span class="text-muted">Para contestar, primero quédatela.</span>
+            <button class="btn btn-primary btn-sm" t-on-click="() => this.gtsAtender()">
+                <i class="fa fa-hand-paper-o me-1" role="presentation"/>Atender: me la quedo
+            </button>
+        </div>
+    </t>
+
+    <t t-inherit="mail.DiscussContent" t-inherit-mode="extension">
+        <xpath expr="//Composer" position="replace">
+            <t t-if="gtsSinAtender" t-call="gts_chatroom.AtenderParaEscribir"/>
+            <t t-else="">$0</t>
+        </xpath>
+    </t>
+
+    <t t-inherit="mail.ChatWindow" t-inherit-mode="extension">
+        <xpath expr="//Composer" position="replace">
+            <t t-if="gtsSinAtender" t-call="gts_chatroom.AtenderParaEscribir"/>
+            <t t-else="">$0</t>
+        </xpath>
+    </t>
+
 </templates>
