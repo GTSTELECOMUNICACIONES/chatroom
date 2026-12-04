@@ -4,6 +4,7 @@ import { Thread } from "@mail/core/common/thread_model";
 import { fields } from "@mail/core/common/record";
 import { DiscussClientAction } from "@mail/core/public_web/discuss_client_action";
 import { DiscussApp } from "@mail/core/public_web/discuss_app_model";
+import { MessagingMenu } from "@mail/core/public_web/messaging_menu";
 import {
     DiscussSidebar,
     discussSidebarItemsRegistry,
@@ -259,6 +260,11 @@ patch(DiscussClientAction.prototype, {
         super.setup(...arguments);
         // Antes de pintar: el lateral se dibuja ya filtrado.
         vista.soloChatroom = Boolean(this.props.action?.context?.gts_chatroom);
+        if (vista.soloChatroom && this.store.discuss.activeTab !== "notification") {
+            // En el móvil, «Bandeja de entrada» y «Destacados» de Odoo pintan
+            // los avisos internos en vez de la lista: se empieza por la lista.
+            this.store.discuss.activeTab = "notification";
+        }
     },
     async restoreDiscussThread(props) {
         if (!vista.soloChatroom) {
@@ -586,3 +592,33 @@ threadActionsRegistry
         open: ({ owner, thread }) => cambiarRelevo(owner, thread, "action_alma_resolver"),
         sequence: 7,
     });
+
+// ---------------------------------------------------------------------
+// EN EL MÓVIL (David, 04-12-2026): Odoo no pinta el lateral sino su menú de
+// mensajes, con TODO (avisos internos, reservas, reuniones, chats) y las
+// pestañas de abajo. En el ChatRoom solo van las conversaciones de los
+// buzones conectados (WhatsApp, Messenger, Instagram), sin pestañas ni
+// avisos sueltos. Desde el icono de conversaciones de siempre se ve todo.
+// ---------------------------------------------------------------------
+
+function chatroomEnMovil(menu) {
+    return vista.soloChatroom && menu.env.inDiscussApp && menu.ui.isSmall;
+}
+
+patch(MessagingMenu.prototype, {
+    get threads() {
+        const hilos = super.threads;
+        if (!chatroomEnMovil(this)) {
+            return hilos;
+        }
+        return hilos.filter(
+            (thread) => thread.channel_type === "gateway" && delBuzon(thread)
+        );
+    },
+    get visibleStandaloneMessages() {
+        return chatroomEnMovil(this) ? [] : super.visibleStandaloneMessages;
+    },
+    get tabs() {
+        return chatroomEnMovil(this) ? [] : super.tabs;
+    },
+});

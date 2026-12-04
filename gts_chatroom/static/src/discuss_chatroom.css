@@ -42,3 +42,8 @@
     background-color: var(--gray-300, rgba(0, 0, 0, 0.08));
     font-weight: 600;
 }
+
+/* En el móvil, en el ChatRoom no hay pestañas abajo (discuss_chatroom.js). */
+.o-mail-MessagingMenu-navbar-with-0-elements {
+    display: none !important;
+}
