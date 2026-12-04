@@ -18,6 +18,7 @@ import re
 import time
 import uuid
 from datetime import datetime, timedelta, timezone
+from urllib.parse import urlsplit
 
 import requests
 from markupsafe import Markup
@@ -41,6 +42,45 @@ _logger = logging.getLogger(__name__)
 # python_requires>=3.10): importarlo en un servidor con 3.10 tumbaria el
 # registro entero, no solo este modulo.
 UTC = timezone.utc  # noqa: UP017
+
+# Lo que Meta admite por tipo de mensaje y su tamaño máximo (documentación de
+# la Cloud API, «Supported media types»).
+MIME_META = {
+    "image": {"image/jpeg", "image/png"},
+    "audio": {"audio/aac", "audio/mp4", "audio/mpeg", "audio/amr", "audio/ogg"},
+    "video": {"video/mp4", "video/3gpp"},
+    "document": {
+        "application/pdf",
+        "text/plain",
+        "application/msword",
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        "application/vnd.ms-excel",
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        "application/vnd.ms-powerpoint",
+        "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+    },
+}
+LIMITE_META = {
+    "image": 5 * 1024 * 1024,
+    "audio": 16 * 1024 * 1024,
+    "video": 16 * 1024 * 1024,
+    "document": 100 * 1024 * 1024,
+}
+# El grabador de Odoo (en la 18 y en la 19, voice_recorder.js) crea el fichero
+# como «audio/mp3», que no es un tipo oficial: es MP3, o sea audio/mpeg.
+MIME_EQUIVALENTE = {"audio/mp3": "audio/mpeg", "image/jpg": "image/jpeg"}
+
+
+def _dominio_id_portal(alma_id):
+    """La notificación de un id del portal. Con adjuntos guarda varios ids
+    separados por comas (uno por mensaje de Meta)."""
+    alma_id = str(alma_id)
+    return [
+        "|",
+        ("gateway_message_id", "=", alma_id),
+        ("gateway_message_id", "=like", f"%{alma_id}%"),
+    ]
+
 
 # Margen para la hora de la firma. El mismo que se acordo para la pantalla.
 MARGEN_FIRMA = 300
@@ -398,7 +438,7 @@ class MailGatewayAlma(models.AbstractModel):
             .sudo()
             .search_count(
                 [
-                    ("gateway_message_id", "=", alma_id),
+                    *_dominio_id_portal(alma_id),
                     ("gateway_channel_id.gateway_id", "=", gateway.id),
                 ],
                 limit=1,
@@ -590,7 +630,7 @@ class MailGatewayAlma(models.AbstractModel):
             .sudo()
             .search(
                 [
-                    ("gateway_message_id", "=", str(mensaje_id)),
+                    *_dominio_id_portal(mensaje_id),
                     ("gateway_channel_id.gateway_id", "=", gateway.id),
                 ]
             )
@@ -760,6 +800,62 @@ class MailGatewayAlma(models.AbstractModel):
             return "humano"
         return False
 
+    def _alma_adjuntos(self, gateway, ficheros):
+        """ENVIAR ADJUNTOS (David, 04-12-2026; contrato con Carlos): un
+        enlace con el token de cada fichero, que el portal descarga y sube a
+        Meta. El enlace sale del MISMO origen que la URL de entrada de la
+        pasarela: el portal solo descarga del Odoo registrado en esa cuenta, y
+        `web.base.url` cambia cuando entra un admin por otro dominio.
+
+        Los límites de Meta se miran aquí, antes de llamar: un fichero que no
+        cabe es un fallo visible y no sale nada (el portal los mira también)."""
+        if not ficheros:
+            return []
+        partes = urlsplit(gateway.sudo().webhook_url or "")
+        if not partes.scheme or not partes.netloc:
+            raise MailDeliveryException(
+                self.env._(
+                    "La pasarela %s no tiene URL de entrada: sin ella el portal "
+                    "no puede descargar los adjuntos.",
+                    gateway.name,
+                )
+            )
+        origen = f"{partes.scheme}://{partes.netloc}"
+        adjuntos = []
+        for fichero in ficheros.sudo():
+            mime = MIME_EQUIVALENTE.get(fichero.mimetype, fichero.mimetype or "")
+            tipo = next((t for t, mimes in MIME_META.items() if mime in mimes), None)
+            if not tipo:
+                raise MailDeliveryException(
+                    self.env._(
+                        "WhatsApp no admite «%(nombre)s» (%(mime)s). Mándalo en PDF, "
+                        "imagen JPG o PNG, audio, vídeo MP4 o documento de Office.",
+                        nombre=fichero.name,
+                        mime=fichero.mimetype or "?",
+                    )
+                )
+            if (fichero.file_size or 0) > LIMITE_META[tipo]:
+                raise MailDeliveryException(
+                    self.env._(
+                        "«%(nombre)s» pesa %(mb).1f MB y WhatsApp admite hasta "
+                        "%(max)s MB para este tipo de fichero.",
+                        nombre=fichero.name,
+                        mb=(fichero.file_size or 0) / 1024 / 1024,
+                        max=LIMITE_META[tipo] // 1024 // 1024,
+                    )
+                )
+            token = fichero.generate_access_token()[0]
+            adjuntos.append(
+                {
+                    "nombre": fichero.name,
+                    "mime": mime,
+                    "tamano": fichero.file_size or 0,
+                    "url": f"{origen}/web/content/{fichero.id}"
+                    f"?access_token={token}&download=true",
+                }
+            )
+        return adjuntos
+
     def _alma_preparar_envio(self, gateway, record):
         """Todo lo que se decide ANTES de enviar, dentro de la transaccion:
         si un error sale aqui, se ve y no ha salido nada."""
@@ -773,12 +869,6 @@ class MailGatewayAlma(models.AbstractModel):
                     "que se vuelva a integrar.",
                     gateway.name,
                 )
-            )
-        if record.mail_message_id.attachment_ids:
-            # El contrato todavia no dice como viajan los ficheros. Mejor
-            # un fallo visible que un mensaje que sale sin su adjunto.
-            raise MailDeliveryException(
-                self.env._("Enviar adjuntos todavia no esta disponible.")
             )
         if not gateway.alma_url:
             raise MailDeliveryException(
@@ -801,7 +891,13 @@ class MailGatewayAlma(models.AbstractModel):
         if cerrada:
             raise MailDeliveryException(cerrada)
         texto = html2plaintext(self._get_message_body(record) or "").strip()
-        if not texto and not plantilla:
+        ficheros = mensaje.attachment_ids
+        if ficheros and plantilla:
+            raise MailDeliveryException(
+                self.env._("Una plantilla no lleva adjuntos: mándalos aparte.")
+            )
+        adjuntos = self._alma_adjuntos(gateway, ficheros)
+        if not texto and not plantilla and not adjuntos:
             return False
         dbuuid = self.env["ir.config_parameter"].sudo().get_param("database.uuid")
         if plantilla:
@@ -815,7 +911,9 @@ class MailGatewayAlma(models.AbstractModel):
                 }
             }
         else:
-            contenido = {"texto": texto}
+            contenido = {"texto": texto or None}
+            if adjuntos:
+                contenido["adjuntos"] = adjuntos
         return {
             # El id de la notificacion YA GUARDADA: tras el commit no hay
             # reintento que lo cambie, asi que la clave es estable.
@@ -919,7 +1017,22 @@ class MailGatewayAlma(models.AbstractModel):
         # volver a enviar; aqui se escribe lo mismo sobre lo mismo.
         record.sudo().write(
             {
-                "gateway_message_id": datos.get("mensaje_id") or False,
+                # Un adjunto es un mensaje de Meta: con varios, el portal
+                # devuelve todos en `mensajes`, y los acuses y los ecos de
+                # cualquiera tienen que encontrar esta notificación.
+                "gateway_message_id": ",".join(
+                    dict.fromkeys(
+                        str(i)
+                        for i in [datos.get("mensaje_id")]
+                        + [
+                            m.get("mensaje_id")
+                            for m in datos.get("mensajes") or []
+                            if isinstance(m, dict)
+                        ]
+                        if i
+                    )
+                )
+                or False,
                 "failure_reason": False,
                 "alma_estado": False,
             }
