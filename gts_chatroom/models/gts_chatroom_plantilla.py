@@ -26,6 +26,13 @@ def _mismo_texto(uno, otro):
     return " ".join((uno or "").split()) == " ".join((otro or "").split())
 
 
+def _motivo(valor):
+    """Meta manda el texto literal «NONE» cuando NO hay rechazo (David,
+    04-12-2026: salía «Meta la rechazó: NONE» en una aprobada)."""
+    valor = (valor or "").strip()
+    return valor if valor and valor.upper() != "NONE" else False
+
+
 _logger = logging.getLogger(__name__)
 
 # Los estados de Meta en el aviso, como los pinta el catálogo del portal.
@@ -187,7 +194,7 @@ class GtsChatroomPlantilla(models.Model):
                     and datos["categoria_declarada"] != datos["categoria"]
                 )
             if "motivo" in datos:
-                vals["motivo"] = datos.get("motivo") or False
+                vals["motivo"] = _motivo(datos.get("motivo"))
             plantilla.write(vals)
         cron = self.env.ref(
             "gts_chatroom.ir_cron_sincronizar_plantillas", raise_if_not_found=False
@@ -275,7 +282,7 @@ class GtsChatroomPlantilla(models.Model):
                     and item["categoria_declarada"] != item["categoria"]
                 ),
                 "estado": item.get("estado") or False,
-                "motivo": item.get("motivo") or False,
+                "motivo": _motivo(item.get("motivo")),
                 "cuerpo": item.get("cuerpo") or False,
                 "cabecera": (
                     cabecera.get("texto") or cabecera.get("tipo")
