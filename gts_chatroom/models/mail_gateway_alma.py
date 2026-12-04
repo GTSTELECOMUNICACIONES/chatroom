@@ -819,7 +819,13 @@ class MailGatewayAlma(models.AbstractModel):
         return {
             # El id de la notificacion YA GUARDADA: tras el commit no hay
             # reintento que lo cambie, asi que la clave es estable.
-            "idempotency_key": f"odoo-{dbuuid}-{record.id}",
+            # CON EL NOMBRE DE LA BASE (04-12-2026): una staging es una copia
+            # de produccion con el MISMO database.uuid, y desde la copia las
+            # dos numeran sus notificaciones por su cuenta. La 4297 de staging
+            # y la 4297 de produccion daban la misma clave: el portal
+            # contestaba «repetido» con lo de la primera, sin enviar, y aqui
+            # se daba por enviado. Asi se perdieron mensajes de GTS Racing.
+            "idempotency_key": f"odoo-{dbuuid}-{self.env.cr.dbname}-{record.id}",
             "json": {
                 "canal": DEL_PORTAL.get(gateway.canal_tipo, "whatsapp"),
                 "numero": _digitos(gateway.alma_numero),
