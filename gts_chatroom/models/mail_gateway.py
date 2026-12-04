@@ -5,7 +5,9 @@ from odoo.exceptions import UserError
 
 
 class MailGateway(models.Model):
-    _inherit = "mail.gateway"
+    # Actividades en el canal: el aviso de «reconectar» va al responsable.
+    # Sin `_name`: el primero de la lista es el modelo que se extiende.
+    _inherit = ["mail.gateway", "mail.activity.mixin"]
 
     gateway_type = fields.Selection(
         selection_add=[("alma", "Alma (portal)")], ondelete={"alma": "cascade"}
@@ -22,14 +24,28 @@ class MailGateway(models.Model):
     # clave autentica, el numero identifica. Si lo que identifica viajara en lo
     # que manda el cliente, un error de configuracion le cobraria a otro.
     alma_numero = fields.Char(
-        string="Numero de WhatsApp",
-        help="Numero emisor tal y como lo tiene el portal, con prefijo y sin +.",
+        string="Número o identificador",
+        help="WhatsApp: el número emisor tal y como lo tiene el portal, con "
+        "prefijo y sin +. Messenger: el id de la Página. Instagram: el id de la "
+        "cuenta. Lo deja el portal al conectar.",
     )
     alma_url_entrada = fields.Char(
         string="URL de entrada",
         related="webhook_url",
         help="La que hay que dar de alta en el portal para que mande aqui "
         "los mensajes.",
+    )
+    # CANAL DESCONECTADO (Carlos, 04-12-2026): el portal lo detecta (el
+    # acceso de Meta caducó o se retiró) y lo manda en `estado`. Ninguno de
+    # los proveedores mirados avisa por su cuenta: aquí sale una actividad.
+    alma_reconectar = fields.Boolean(string="Hay que reconectar", readonly=True)
+    alma_motivo_reconectar = fields.Char(string="Por qué reconectar", readonly=True)
+    alma_responsable_id = fields.Many2one(
+        "res.users",
+        string="Responsable del canal",
+        default=lambda self: self.env.user,
+        help="Recibe el aviso cuando el canal se desconecta y hay que volver a "
+        "conectarlo en el portal.",
     )
     alma_ultimo_evento = fields.Datetime(
         string="Ultimo evento recibido",
@@ -44,6 +60,43 @@ class MailGateway(models.Model):
             if vals.get("gateway_type") == "alma":
                 self._alma_completar_claves(vals)
         return super().create(mvals)
+
+    def _alma_aplicar_reconectar(self, reconectar, motivo):
+        """Una actividad por canal, sin repetir; se cierra sola al volver
+        `reconectar: false`."""
+        self.ensure_one()
+        reconectar = bool(reconectar)
+        if (self.alma_reconectar, self.alma_motivo_reconectar or False) == (
+            reconectar,
+            (motivo or False) if reconectar else False,
+        ):
+            return
+        self.sudo().write(
+            {
+                "alma_reconectar": reconectar,
+                "alma_motivo_reconectar": (motivo or False) if reconectar else False,
+            }
+        )
+        tipo = self.env.ref("mail.mail_activity_data_todo")
+        abiertas = self.sudo().activity_ids.filtered(
+            lambda a: a.activity_type_id == tipo
+        )
+        if not reconectar:
+            abiertas.action_feedback(feedback=self.env._("El canal ya está conectado."))
+            return
+        if abiertas:
+            return
+        responsable = self.alma_responsable_id or self.create_uid
+        self.sudo().activity_schedule(
+            "mail.mail_activity_data_todo",
+            summary=self.env._("Reconectar %s", self.name),
+            note=motivo
+            or self.env._(
+                "El portal dice que este canal se ha desconectado. Hay que volver "
+                "a conectarlo desde el portal."
+            ),
+            user_id=responsable.id,
+        )
 
     @api.model
     def _alma_completar_claves(self, vals):
