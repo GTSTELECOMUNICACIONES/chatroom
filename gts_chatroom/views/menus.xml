@@ -7,8 +7,8 @@
         groups="mail_gateway.gateway_user"
         sequence="45"
     />
-    <!-- Lo primero al entrar: los chats, como en WhatsApp (David,
-         25-11-2026). Las listas de Conversaciones y Esperando siguen. -->
+    <!-- Lo primero al entrar es el Panel (sequence 3, David 04-12-2026);
+         luego los chats, como en WhatsApp (25-11-2026). -->
     <menuitem
         id="menu_chatroom_chats"
         name="Chats"
@@ -27,7 +27,7 @@
         name="Panel"
         parent="menu_chatroom_root"
         action="action_chatroom_panel"
-        sequence="6"
+        sequence="3"
     />
     <!-- Una bandeja por canal, como los buzones de Outlook. Las secciones
          y sus vistas las crea el código al dar de alta un canal
@@ -42,12 +42,15 @@
         sequence="7"
         active="False"
     />
+    <!-- Fuera del menú el 04-12-2026 (David): el Panel ya enseña todas las
+         conversaciones por estado. La acción sigue (la usan otros botones). -->
     <menuitem
         id="menu_chatroom_conversaciones"
         name="Conversaciones"
         parent="menu_chatroom_root"
         action="discuss_channel_alma_action"
         sequence="10"
+        active="False"
     />
     <!-- El nombre lleva el numero de las que esperan: lo pone
          models/ir_ui_menu.py al cargar los menus. -->
