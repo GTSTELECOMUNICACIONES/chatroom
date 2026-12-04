@@ -85,6 +85,25 @@ def _digitos(numero):
     return "".join(c for c in str(numero or "") if c.isdigit())
 
 
+# Lo que el portal llama `canal` y el tipo de canal de la pasarela
+# (`canal_tipo`): Messenger es «facebook» en Odoo desde la 0.7.
+CANALES_DEL_PORTAL = {
+    "whatsapp": "whatsapp",
+    "messenger": "facebook",
+    "instagram": "instagram",
+}
+DEL_PORTAL = {v: k for k, v in CANALES_DEL_PORTAL.items()}
+
+# De dónde viene un mensaje de Messenger o Instagram (Carlos, 04-12-2026).
+# El DM no se marca: es lo normal.
+PROCEDENCIAS = {
+    "respuesta_story": "Respuesta a una story",
+    "mencion_story": "Mención en una story",
+    "comentario": "Comentario en una publicación",
+    "desde_anuncio": "Desde un anuncio",
+}
+
+
 def _fecha(valor):
     """ISO 8601 del portal -> datetime UTC sin zona, que es como guarda Odoo.
     Sin fecha, ahora: un evento sin fecha no se tira."""
@@ -151,6 +170,21 @@ class MailGatewayAlma(models.AbstractModel):
                 gateway.id,
             )
             return False
+        if evento["canal"] != (gateway.canal_tipo or "whatsapp"):
+            # Un evento de Instagram en la pasarela de WhatsApp es un error de
+            # configuración; mezclarlo pondría un IGSID donde va un teléfono.
+            _logger.warning(
+                "ChatRoom: evento de %s en la pasarela %s (%s), descartado",
+                evento["canal"],
+                gateway.id,
+                gateway.canal_tipo,
+            )
+            return False
+        if "reconectar" in evento["estado"]:
+            gateway._alma_aplicar_reconectar(
+                evento["estado"].get("reconectar"),
+                evento["estado"].get("motivo_reconectar"),
+            )
         if evento["tipo"] == "acuse":
             self._alma_acuse(gateway, evento)
         elif evento["tipo"] == "mensaje":
@@ -186,10 +220,26 @@ class MailGatewayAlma(models.AbstractModel):
                    adjuntos: [{nombre o null, mime, url o null}]},
          acuse: {mensaje_id, estado, alma_motivo, detalle},
          estado: {relevo: ia|humano|resuelta, asignado_a, espera,
-                  motivo_relevo}}
+                  motivo_relevo, ventana: {ia_hasta, humano_hasta},
+                  reconectar, motivo_reconectar}}
+
+        Desde Messenger e Instagram (04-12-2026), además: `canal`
+        (whatsapp|messenger|instagram), `contacto.id` y `origen` (dm,
+        respuesta_story, mencion_story, comentario, desde_anuncio).
         """
         conversacion = update.get("conversacion") or {}
-        contacto = conversacion.get("contacto") or {}
+        contacto = conversacion.get("contacto") or update.get("contacto") or {}
+        # MESSENGER E INSTAGRAM (Carlos, 04-12-2026): el contacto ya no es un
+        # teléfono sino el PSID o IGSID de Meta, que es POR PÁGINA y se guarda
+        # tal cual. Solo WhatsApp se queda en dígitos. Sin `canal`, WhatsApp:
+        # así se sigue entendiendo con el portal de antes.
+        canal = CANALES_DEL_PORTAL.get(update.get("canal") or "whatsapp")
+        if canal == "whatsapp":
+            quien = _digitos(contacto.get("telefono") or contacto.get("id"))
+            numero = _digitos(update.get("numero"))
+        else:
+            quien = str(contacto.get("id") or "").strip()
+            numero = str(update.get("numero") or "").strip()
         mensaje = update.get("mensaje") or {}
         emitido_en = _fecha(update.get("emitido_en"))
         return {
@@ -202,9 +252,14 @@ class MailGatewayAlma(models.AbstractModel):
             "fecha_mensaje": (
                 _fecha(mensaje["cuando"]) if mensaje.get("cuando") else emitido_en
             ),
-            "numero": _digitos(update.get("numero")),
+            "canal": canal or update.get("canal"),
+            "numero": numero,
             "conversacion_id": conversacion.get("id") and str(conversacion["id"]),
-            "telefono": _digitos(contacto.get("telefono")),
+            # El nombre se queda por la historia: en Messenger e Instagram es
+            # el PSID o el IGSID, nunca un teléfono.
+            "telefono": quien,
+            "procedencia": update.get("origen") or mensaje.get("origen"),
+            "enlace": mensaje.get("enlace") or mensaje.get("enlace_post"),
             "nombre": contacto.get("nombre"),
             "mensaje": mensaje,
             "acuse": update.get("acuse") or {},
@@ -234,8 +289,20 @@ class MailGatewayAlma(models.AbstractModel):
         if alma_id and self._alma_ya_esta(gateway, canal, alma_id):
             return
         body = Markup()
+        procedencia = PROCEDENCIAS.get(evento["procedencia"])
+        if procedencia:
+            # Un comentario no es un DM: admite UNA respuesta privada y en
+            # siete días. Que el operador lo vea antes de contestar.
+            body += Markup("<p><i>%s</i></p>") % self.env._(procedencia)
+            if evento["enlace"]:
+                body += Markup('<p><a href="%s" target="_blank">%s</a></p>') % (
+                    evento["enlace"],
+                    self.env._("Ver la publicación"),
+                )
+        if mensaje.get("historia_caducada"):
+            body += Markup("<p><i>%s</i></p>") % self.env._("Story no disponible")
         if mensaje.get("texto"):
-            body = plaintext2html(mensaje["texto"])
+            body += plaintext2html(mensaje["texto"])
         adjuntos = []
         for adjunto in mensaje.get("adjuntos") or []:
             # HOY EL PORTAL NO GUARDA LOS FICHEROS y la url llega vacia; Meta
@@ -369,10 +436,20 @@ class MailGatewayAlma(models.AbstractModel):
             return invitado
         return Invitado.create(
             {
-                "name": nombre or f"+{telefono}",
+                "name": nombre or self._alma_sin_nombre(gateway, telefono),
                 "gateway_id": gateway.id,
                 "gateway_token": telefono,
             }
+        )
+
+    def _alma_sin_nombre(self, gateway, quien):
+        if (gateway.canal_tipo or "whatsapp") == "whatsapp":
+            return f"+{quien}"
+        tipo = dict(gateway._fields["canal_tipo"]._description_selection(self.env))
+        return self.env._(
+            "Contacto de %(canal)s …%(fin)s",
+            canal=tipo.get(gateway.canal_tipo, ""),
+            fin=quien[-4:],
         )
 
     def _alma_que_es(self, adjunto):
@@ -409,6 +486,11 @@ class MailGatewayAlma(models.AbstractModel):
         )
         if enlace:
             return enlace.partner_id
+        if (gateway.canal_tipo or "whatsapp") != "whatsapp":
+            # Un PSID o un IGSID son dígitos y podrían casar con un teléfono
+            # de verdad: fuera de WhatsApp solo vale el enlace, y si no lo
+            # hay, invitado. La ficha se le hace a mano, como siempre.
+            return self._alma_invitado(gateway, telefono, update.get("nombre"))
         Partner = self.env["res.partner"].sudo()
         # En la 18 un contacto tiene DOS teléfonos (`phone` y `mobile`) y
         # `phone_sanitized` solo guarda uno: se miran los dos.
@@ -666,6 +748,18 @@ class MailGatewayAlma(models.AbstractModel):
                 dbname, uid, contexto, gateway_id, record_id, peticion
             )
 
+    def _alma_quien_envia(self, mensaje):
+        """«humano» o «ia», sin valor por defecto (Carlos, 04-12-2026). Desde
+        Odoo escribe una persona del equipo; si algún día escribe el
+        copiloto, sale con el contacto de la IA."""
+        ia = self.env.ref("gts_chatroom.partner_alma_ia", raise_if_not_found=False)
+        if ia and mensaje.author_id == ia:
+            return "ia"
+        usuarios = mensaje.author_id.with_context(active_test=False).user_ids
+        if usuarios.filtered(lambda u: not u.share):
+            return "humano"
+        return False
+
     def _alma_preparar_envio(self, gateway, record):
         """Todo lo que se decide ANTES de enviar, dentro de la transaccion:
         si un error sale aqui, se ve y no ha salido nada."""
@@ -692,10 +786,23 @@ class MailGatewayAlma(models.AbstractModel):
             )
         mensaje = record.mail_message_id
         plantilla = mensaje.alma_plantilla_id
+        por = self._alma_quien_envia(mensaje)
+        if not por:
+            # Si no se sabe si escribe una persona o la IA, no sale: de eso
+            # depende la etiqueta que el portal pone a Meta (Carlos).
+            raise MailDeliveryException(
+                self.env._(
+                    "No se sabe si este mensaje lo escribe una persona o la IA: "
+                    "no se envía."
+                )
+            )
+        canal = record.gateway_channel_id
+        cerrada = canal._alma_ventana_cerrada(por)
+        if cerrada:
+            raise MailDeliveryException(cerrada)
         texto = html2plaintext(self._get_message_body(record) or "").strip()
         if not texto and not plantilla:
             return False
-        canal = record.gateway_channel_id
         dbuuid = self.env["ir.config_parameter"].sudo().get_param("database.uuid")
         if plantilla:
             # La plantilla puede haberse borrado o desactivado entre
@@ -714,10 +821,12 @@ class MailGatewayAlma(models.AbstractModel):
             # reintento que lo cambie, asi que la clave es estable.
             "idempotency_key": f"odoo-{dbuuid}-{record.id}",
             "json": {
+                "canal": DEL_PORTAL.get(gateway.canal_tipo, "whatsapp"),
                 "numero": _digitos(gateway.alma_numero),
                 "conversacion_id": canal.alma_conversacion_id or None,
                 "a": canal.gateway_channel_token,
                 **contenido,
+                "por": por,
                 "operador": mensaje.author_id.name,
                 # Quien escribe se la queda: el portal la asigna a este correo.
                 "asignado_a": self._alma_correo_del_autor(mensaje),

@@ -8,7 +8,7 @@ from odoo.exceptions import UserError
 
 from odoo.addons.mail.tools.discuss import Store
 
-from .mail_gateway_alma import _digitos
+from .mail_gateway_alma import _digitos, _fecha
 
 RELEVO = [
     ("ia", "La IA"),
@@ -73,6 +73,14 @@ class DiscussChannel(models.Model):
     # viendo y al que se le puede escribir a mano.
     alma_bloqueado = fields.Boolean(string="Bloqueado en el portal", readonly=True)
     alma_motivo_bloqueo = fields.Char(string="Motivo del bloqueo", readonly=True)
+    # LA VENTANA DE META en Messenger e Instagram (Carlos, 04-12-2026): la
+    # calcula el portal, que sabe desde qué mensaje o acción cuenta y si
+    # entró por un anuncio. La IA solo dentro de `ia_hasta`; una persona
+    # hasta `humano_hasta`. En WhatsApp no viene y no frena nada.
+    alma_ia_hasta = fields.Datetime(string="La IA puede contestar hasta", readonly=True)
+    alma_humano_hasta = fields.Datetime(
+        string="Una persona puede contestar hasta", readonly=True
+    )
 
     @api.model
     def _gts_rotulos_de_la_cola(self):
@@ -244,6 +252,18 @@ class DiscussChannel(models.Model):
             ):
                 self.sudo().write(bloqueo)
                 self._gts_avisar_cola()
+        ventana = estado.get("ventana")
+        if isinstance(ventana, dict) and (
+            confirmado or not self.alma_estado_en or emitido_en >= self.alma_estado_en
+        ):
+            hasta = {
+                "alma_ia_hasta": ventana.get("ia_hasta")
+                and _fecha(ventana["ia_hasta"]),
+                "alma_humano_hasta": ventana.get("humano_hasta")
+                and _fecha(ventana["humano_hasta"]),
+            }
+            if (self.alma_ia_hasta, self.alma_humano_hasta) != tuple(hasta.values()):
+                self.sudo().write(hasta)
         relevo = estado.get("relevo")
         espera = bool(estado.get("espera"))
         if relevo == "esperando":
@@ -277,6 +297,32 @@ class DiscussChannel(models.Model):
             self._alma_cerrar_aviso()
         if self.alma_cola == "resuelta" and antes != "resuelta":
             self._gts_cerrar_para_todos()
+
+    def _alma_ventana_cerrada(self, por):
+        """El motivo para no enviar, o vacío. Mejor frenarlo aquí que mandar
+        a Meta algo que va a rechazar (respond.io lo deja fallar)."""
+        self.ensure_one()
+        ahora = fields.Datetime.now()
+        hasta = self.alma_ia_hasta if por == "ia" else self.alma_humano_hasta
+        if not hasta or ahora <= hasta:
+            return ""
+        if por == "ia":
+            return self.env._(
+                "Han pasado más de 24 horas desde el último mensaje del cliente: "
+                "la IA ya no puede contestar. Puede hacerlo una persona hasta "
+                "el %s.",
+                (
+                    fields.Datetime.to_string(
+                        fields.Datetime.context_timestamp(self, self.alma_humano_hasta)
+                    )[:16]
+                    if self.alma_humano_hasta
+                    else "…"
+                ),
+            )
+        return self.env._(
+            "Han pasado más de 7 días desde el último mensaje del cliente: Meta "
+            "no deja contestar. El cliente tiene que escribir primero."
+        )
 
     # ------------------------------------------------------------------
     # La cola en la pantalla de Chats (David, 26-11-2026)

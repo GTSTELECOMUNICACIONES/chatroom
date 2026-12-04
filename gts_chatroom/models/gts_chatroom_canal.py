@@ -112,11 +112,14 @@ class MailGateway(models.Model):
     @api.depends("canal_tipo", "alma_numero", "name", "gateway_type")
     def _compute_canal(self):
         for gateway in self:
-            numero = (
-                numero_legible(_digitos(gateway.alma_numero))
-                if gateway.gateway_type == "alma"
-                else ""
-            )
+            if gateway.gateway_type != "alma":
+                numero = ""
+            elif (gateway.canal_tipo or "whatsapp") == "whatsapp":
+                numero = numero_legible(_digitos(gateway.alma_numero))
+            else:
+                # El id de la Página o de la cuenta de Instagram no es un
+                # teléfono: tal cual.
+                numero = (gateway.alma_numero or "").strip()
             gateway.canal_numero = numero or False
             corto = CORTOS.get(gateway.canal_tipo) or dict(TIPOS_CANAL).get(
                 gateway.canal_tipo, ""

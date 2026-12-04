@@ -44,7 +44,10 @@
                 />
                 <field name="canal_numero" invisible="gateway_type != 'alma'" />
                 <field name="canal_etiqueta" invisible="gateway_type != 'alma'" />
-                <field name="alma_crear_contactos" invisible="gateway_type != 'alma'" />
+                <field name="alma_crear_contactos" invisible="gateway_type != 'alma' or canal_tipo != 'whatsapp'" />
+                <field name="alma_responsable_id" invisible="gateway_type != 'alma'" />
+                <field name="alma_reconectar" invisible="not alma_reconectar" />
+                <field name="alma_motivo_reconectar" invisible="not alma_reconectar" />
                 <field
                     name="plantilla_inicio_id"
                     invisible="gateway_type != 'alma'"
