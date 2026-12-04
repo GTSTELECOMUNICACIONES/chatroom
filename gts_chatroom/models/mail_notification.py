@@ -63,4 +63,9 @@ class MailNotification(models.Model):
                 )
             notification.sudo().write(vals)
             cambiados |= notification
+            if estado == "fallido":
+                # Meta o el portal lo rechazan después de aceptarlo.
+                self.env["mail.gateway.alma"]._alma_avisar_fallo(
+                    notification, vals["failure_reason"]
+                )
         return cambiados

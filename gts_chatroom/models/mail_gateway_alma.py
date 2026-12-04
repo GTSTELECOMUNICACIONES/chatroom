@@ -892,16 +892,18 @@ class MailGatewayAlma(models.AbstractModel):
             return
         datos = self._alma_json(respuesta)
         if not self._alma_ok(respuesta, datos):
+            texto = self._alma_texto_error(respuesta, datos)
             record.sudo().write(
                 {
                     "alma_estado": "fallido",
                     "alma_motivo": datos.get("alma_motivo") or False,
                     "notification_status": "exception",
                     "failure_type": "unknown",
-                    "failure_reason": self._alma_texto_error(respuesta, datos),
+                    "failure_reason": texto,
                 }
             )
             record.mail_message_id._notify_message_notification_update()
+            self._alma_avisar_fallo(record, texto)
             return
         # 202 {mensaje_id, estado} y, quiza, conversacion_id: puede no venir.
         # Con `repetido: true` el portal devuelve lo de la primera vez sin
@@ -946,6 +948,32 @@ class MailGatewayAlma(models.AbstractModel):
             }
         )
         record.mail_message_id._notify_message_notification_update()
+        self._alma_avisar_fallo(record, texto)
+
+    @api.model
+    def _alma_avisar_fallo(self, record, texto):
+        """QUE NO SALIÓ SE VE EN LA CONVERSACIÓN (Carlos, 04-12-2026: un PDF,
+        un audio y un texto de GTS Racing se quedaron dos días sin salir y el
+        operador creía que había contestado). El fallo ya se guardaba en la
+        notificación, pero el icono no se veía en el hilo: una línea en la
+        propia conversación, con el motivo tal cual, no se pasa por alto. No
+        sale al cliente (`no_gateway_notification`, tipo «notification»)."""
+        canal = record.sudo().gateway_channel_id
+        if not canal:
+            return
+        mensaje = record.sudo().mail_message_id
+        resumen = html2plaintext(mensaje.body or "").strip()
+        if not resumen and mensaje.attachment_ids:
+            resumen = ", ".join(mensaje.attachment_ids.mapped("name"))
+        if len(resumen) > 60:
+            resumen = resumen[:60].rstrip() + "…"
+        canal.with_context(no_gateway_notification=True).message_post(
+            body=Markup("<p>⚠️ <b>%s</b> «%s». %s</p>")
+            % (self.env._("NO SE HA ENVIADO"), resumen, texto or ""),
+            author_id=self.env.ref("base.partner_root").id,
+            message_type="notification",
+            subtype_xmlid="mail.mt_note",
+        )
 
     def _alma_json(self, respuesta):
         try:
