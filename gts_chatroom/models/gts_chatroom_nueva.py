@@ -32,6 +32,8 @@ from .gts_chatroom_plantilla_alta import solo_nombre_de_pila, valor_de_campo
 from .mail_gateway_alma import _digitos
 
 VENTANA = timedelta(hours=24)
+# Dónde está el nombre de la persona en una ficha sin contacto (un lead).
+CAMPOS_DEL_NOMBRE = ("contact_name", "partner_name")
 
 
 class GtsChatroomNueva(models.TransientModel):
@@ -118,6 +120,28 @@ class GtsChatroomNueva(models.TransientModel):
         self.ensure_one()
         return self._gts_registro_de(self.res_model, self.res_id) or self.partner_id
 
+    def _gts_valor(self, ruta):
+        """Un dato de la plantilla, sacado de donde toca. Si la plantilla es
+        de «Contacto» y se manda desde otra ficha (una oportunidad), sale
+        de SU contacto; si la ficha aún no lo tiene (un lead de la web), de
+        los campos de la ficha: el nombre, del «Nombre del contacto»."""
+        self.ensure_one()
+        registro = self._gts_registro()
+        if (
+            self.plantilla_id.modelo != "res.partner"
+            or not registro
+            or registro._name == "res.partner"
+        ):
+            return valor_de_campo(registro, ruta)
+        if self.partner_id:
+            return valor_de_campo(self.partner_id, ruta)
+        if ruta == "name":
+            for campo in CAMPOS_DEL_NOMBRE:
+                if campo in registro._fields and registro[campo]:
+                    return valor_de_campo(registro, campo)
+            return ""
+        return valor_de_campo(registro, ruta)
+
     @api.depends("res_model", "res_id")
     def _compute_registro_nombre(self):
         for nueva in self:
@@ -133,10 +157,12 @@ class GtsChatroomNueva(models.TransientModel):
                 ("se_puede_enviar", "=", True),
             ]
             if nueva.res_model:
+                # Las de «Contacto» valen en cualquier ficha: sus datos
+                # salen del contacto de la ficha (David, 04-12-2026).
                 dominio += [
                     "|",
                     ("model_id", "=", False),
-                    ("model_id.model", "=", nueva.res_model),
+                    ("model_id.model", "in", [nueva.res_model, "res.partner"]),
                 ]
             nueva.plantilla_permitida_ids = Plantilla.search(dominio)
 
@@ -146,9 +172,12 @@ class GtsChatroomNueva(models.TransientModel):
             registro = nueva._gts_registro()
             crudo = ""
             if registro and nueva.plantilla_id.campo_telefono and nueva.res_model:
-                crudo = valor_de_campo(registro, nueva.plantilla_id.campo_telefono)
+                crudo = nueva._gts_valor(nueva.plantilla_id.campo_telefono)
             if not crudo:
                 crudo = nueva.partner_id.phone_sanitized or nueva.partner_id.phone
+            if not crudo and registro and "phone" in registro._fields:
+                # El lead trae el teléfono aunque su contacto no lo tenga.
+                crudo = registro.phone
             formateado = crudo and (registro or nueva)._phone_format(number=crudo)
             nueva.telefono = formateado or crudo or False
 
@@ -236,7 +265,7 @@ class GtsChatroomNueva(models.TransientModel):
             variable = por_posicion.get(n)
             valor = ""
             if variable and variable.origen == "campo" and registro:
-                valor = valor_de_campo(registro, variable.campo)
+                valor = self._gts_valor(variable.campo)
                 if variable.formato == "nombre_pila":
                     valor = solo_nombre_de_pila(registro, variable.campo, valor)
             elif variable:
@@ -397,6 +426,72 @@ class GtsChatroomNueva(models.TransientModel):
                 "next": {"type": "ir.actions.act_window_close"},
             },
         }
+
+    # ------------------------------------------------------------------
+    # Sin nadie delante: desde una regla de automatización
+    # ------------------------------------------------------------------
+
+    @api.model
+    def _gts_enviar_solo(self, plantilla, registro):
+        """ENVIAR LA PLANTILLA SOLA AL ENTRAR UN LEAD (David, 04-12-2026: el
+        correo de respuesta acaba en spam en Outlook; por WhatsApp llega).
+
+        Lo mismo que «Enviar» en el diálogo, como el comercial de la ficha
+        si está en el buzón, o si no como el primero del buzón: la
+        conversación tiene que ser de alguien. Si no se puede (sin teléfono,
+        sin nombre), lo dice una nota en la ficha y la ficha se crea igual:
+        un WhatsApp que no sale no puede tumbar la entrada de un lead."""
+        usuarios = plantilla.gateway_id.gts_buzon_id.usuario_ids
+        comercial = registro["user_id"] if "user_id" in registro._fields else False
+        autor = comercial if comercial in usuarios else usuarios[:1]
+        partner = (
+            registro
+            if registro._name == "res.partner"
+            else (
+                registro["partner_id"][:1]
+                if "partner_id" in registro._fields
+                else self.env["res.partner"]
+            )
+        )
+        try:
+            if not autor:
+                raise UserError(
+                    self.env._(
+                        "El buzón de %s no tiene a nadie.", plantilla.gateway_id.name
+                    )
+                )
+            with self.env.cr.savepoint():
+                nueva = (
+                    self.with_user(autor)
+                    .sudo()
+                    .create(
+                        {
+                            "gateway_id": plantilla.gateway_id.id,
+                            "res_model": registro._name,
+                            "res_id": registro.id,
+                            "partner_id": partner.id,
+                            "plantilla_id": plantilla.id,
+                        }
+                    )
+                )
+                nueva._onchange_plantilla_datos()
+                nueva.accion_enviar()
+        except UserError as error:
+            if hasattr(registro, "message_post"):
+                registro.sudo().message_post(
+                    body=Markup("<p>%s</p><p>%s</p>")
+                    % (
+                        self.env._(
+                            "No se ha enviado el WhatsApp automático «%s»:",
+                            plantilla.name,
+                        ),
+                        error.args[0] if error.args else "",
+                    ),
+                    message_type="comment",
+                    subtype_xmlid="mail.mt_note",
+                )
+            return False
+        return True
 
 
 class GtsChatroomNuevaDato(models.TransientModel):

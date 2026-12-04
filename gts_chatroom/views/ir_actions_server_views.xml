@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<odoo>
+    <!-- «Enviar WhatsApp (ChatRoom)» en las acciones y en las reglas de
+         automatización (models/ir_actions_server.py). -->
+    <record id="ir_actions_server_view_form" model="ir.ui.view">
+        <field name="name">ir.actions.server.form.gts_chatroom</field>
+        <field name="model">ir.actions.server</field>
+        <field name="inherit_id" ref="base.view_server_action_form" />
+        <field name="arch" type="xml">
+            <xpath expr="//t[@name='action_content']" position="inside">
+                <group name="gts_chatroom" invisible="state != 'gts_chatroom'">
+                    <group name="gts_chatroom_plantilla">
+                        <field name="model_name" invisible="1" />
+                        <field name="gts_plantilla_id" options="{'no_create': True}" required="state == 'gts_chatroom'" />
+                    </group>
+                    <div class="text-muted" colspan="2">
+                        Se manda a cada ficha por separado, por WhatsApp, como el comercial de la ficha si está en el buzón (si no, como el primero del buzón). Una plantilla de «Contacto» saca los datos del contacto de la ficha; si aún no tiene, del nombre y el teléfono de la propia ficha. Si no puede salir, queda una nota en la ficha.
+                    </div>
+                </group>
+            </xpath>
+        </field>
+    </record>
+</odoo>

@@ -97,6 +97,18 @@ def valor_de_campo(registro, ruta):
     return str(valor).strip()
 
 
+# Las fichas en las que se contesta a un cliente: ahí sale «WhatsApp con
+# plantilla» en cuanto hay una plantilla de «Contacto».
+MODELOS_CON_CONTACTO = (
+    "crm.lead",
+    "sale.order",
+    "account.move",
+    "helpdesk.ticket",
+    "project.project",
+    "project.task",
+)
+
+
 class GtsChatroomPlantillaAlta(models.Model):
     _inherit = "gts.chatroom.plantilla"
 
@@ -738,19 +750,26 @@ class GtsChatroomPlantillaAlta(models.Model):
                 ("binding_model_id", "!=", False),
             ]
         )
-        modelos = (
-            self.sudo()
-            .search([("model_id", "!=", False)])
-            .mapped("model_id")
-            .filtered(lambda m: m.model in self.env)
-        )
+        modelos = self.sudo().search([("model_id", "!=", False)]).mapped("model_id")
+        if "res.partner" in modelos.mapped("model"):
+            # Una de «Contacto» vale en cualquier ficha con contacto: en el
+            # CRM es donde contestan los comerciales (David, 04-12-2026).
+            modelos |= (
+                self.env["ir.model"]
+                .sudo()
+                .search([("model", "in", MODELOS_CON_CONTACTO)])
+            )
+        modelos = modelos.filtered(lambda m: m.model in self.env)
+        nombre = self.env._("WhatsApp con plantilla")
+        # Que no se confunda con «Mensaje de WhatsApp», el de Odoo.
+        existentes.filtered(lambda a: a.name != nombre).write({"name": nombre})
         por_modelo = {a.binding_model_id: a for a in existentes}
         for modelo in modelos:
             if modelo in por_modelo:
                 continue
             Accion.create(
                 {
-                    "name": self.env._("Enviar WhatsApp"),
+                    "name": nombre,
                     "res_model": "gts.chatroom.nueva",
                     "view_mode": "form",
                     "target": "new",
