@@ -200,3 +200,49 @@ class TestAvisoEspera(TransactionCase):
             # Otro evento que sigue en espera: no vuelve a avisar.
             self.canal._alma_aplicar_estado(espera, _fecha("2026-11-21T22:01:00Z"))
             self.assertEqual(aviso.call_count, 1)
+
+
+@tagged("post_install", "-at_install")
+class TestOrigenDeLosAdjuntos(TransactionCase):
+    """El enlace de un adjunto sale del dominio por el que llama el portal,
+    no de `web.base.url`: el portal solo descarga del Odoo registrado."""
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.gateway = cls.env["mail.gateway"].create(
+            {
+                "name": "Alma de prueba origen",
+                "token": "token-de-prueba-origen",
+                "gateway_type": "alma",
+                "alma_url": "https://portal.invalid",
+                "alma_numero": NUMERO,
+            }
+        )
+        cls.fichero = cls.env["ir.attachment"].create(
+            {"name": "presupuesto.pdf", "raw": b"%PDF-1.4 prueba"}
+        )
+
+    def test_manda_el_origen_registrado(self):
+        icp = self.env["ir.config_parameter"].sudo()
+        icp.set_param("web.base.url", "https://otro-dominio.invalid")
+        self.gateway._gts_recordar_origen("https://odoo-registrado.invalid")
+        adjuntos = self.env["mail.gateway.alma"]._alma_adjuntos(
+            self.gateway, self.fichero
+        )
+        self.assertEqual(len(adjuntos), 1)
+        self.assertEqual(adjuntos[0]["mime"], "application/pdf")
+        self.assertTrue(
+            adjuntos[0]["url"].startswith(
+                f"https://odoo-registrado.invalid/web/content/{self.fichero.id}?"
+            )
+        )
+
+    def test_sin_evento_usa_la_url_de_entrada(self):
+        self.env["ir.config_parameter"].sudo().set_param(
+            "web.base.url", "https://base.invalid"
+        )
+        adjuntos = self.env["mail.gateway.alma"]._alma_adjuntos(
+            self.gateway, self.fichero
+        )
+        self.assertTrue(adjuntos[0]["url"].startswith("https://base.invalid/"))

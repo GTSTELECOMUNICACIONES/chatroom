@@ -93,6 +93,34 @@ class MailGateway(models.Model):
             "gts_corte_explicacion": corte.get("explicacion") or False,
         }
 
+    # EL ORIGEN QUE EL PORTAL TIENE REGISTRADO (09-12-2026). El portal solo
+    # descarga un adjunto si la URL es del Odoo enlazado a esa cuenta (la
+    # condición de Carlos del 04-12). `webhook_url` NO sirve para saberlo: en
+    # la OCA es un compute sin guardar que sale de `web.base.url`
+    # (`mail_gateway.py`, `_get_webhook_url`), y `web.base.url` lo reescribe
+    # Odoo cada vez que entra un administrador por otro dominio. El único
+    # dato fiable es el dominio al que el portal LLAMA: se guarda de cada
+    # evento firmado. En un parámetro, como el corte: sin columna nueva.
+
+    def _gts_clave_origen(self):
+        return f"gts_chatroom.origen.{self.id}"
+
+    def _gts_origen_registrado(self):
+        self.ensure_one()
+        return (
+            self.env["ir.config_parameter"].sudo().get_param(self._gts_clave_origen())
+            or False
+        )
+
+    def _gts_recordar_origen(self, origen):
+        """Solo escribe si cambia: entra un evento por mensaje y no hay que
+        escribir una fila en cada uno."""
+        self.ensure_one()
+        if origen and origen != self._gts_origen_registrado():
+            self.env["ir.config_parameter"].sudo().set_param(
+                self._gts_clave_origen(), origen
+            )
+
     def _alma_aplicar_corte(self, datos):
         """Copia el corte que manda el portal (en el `estado` de una
         conversación o en el 402 de /enviar) y avisa a las pantallas."""

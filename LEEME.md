@@ -206,8 +206,16 @@ nada. `operador` se manda aunque el portal todavía no lo guarde.
 - **Odoo no reintenta nada solo.** El portal todavía no se protege de
   duplicados y un timeout no dice si el mensaje salió: el envío fallido se
   queda en «fallido» a la vista y lo reenvía una persona.
-- ⚠ **Los adjuntos todavía no salen**: el mensaje falla a la vista en vez de
-  salir sin el fichero.
+- **Adjuntos (desde la 21.0, acordado con Carlos el 04-12-2026):**
+  `"adjuntos": [{"nombre", "mime", "tamano", "url"}]` y `"texto"` o `null`.
+  La `url` es `/web/content/<id>?access_token=…&download=true` y el portal
+  solo la descarga si es del Odoo registrado en la cuenta. **El origen sale
+  del dominio por el que llama el portal** (se guarda de cada evento firmado
+  en `ir.config_parameter` `gts_chatroom.origen.<id de la pasarela>`), NO de
+  `web.base.url` ni de `webhook_url`, que en la OCA es un compute sin guardar
+  de `web.base.url` y cambia cuando entra un administrador por otro dominio
+  (arreglado en la 21.3). De vuelta, `mensaje_id` + `mensajes[]`. Los
+  límites de Meta se comprueban antes: lo que no cabe falla a la vista.
 
 ### Odoo → portal: `POST <URL del portal>/api/odoo/relevo` (confirmado por Carlos el 21-11-2026)
 
