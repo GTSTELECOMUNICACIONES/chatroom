@@ -188,6 +188,15 @@ class MailGatewayAlma(models.AbstractModel):
         return hmac.compare_digest(f"sha256={esperada}", firma)
 
     def _receive_update(self, gateway, update):
+        # Aquí solo se llega con la firma ya comprobada (`_verify_update`):
+        # el dominio por el que ha entrado es el que el portal tiene
+        # registrado, y de ese origen tienen que salir los adjuntos.
+        if request:
+            partes = urlsplit(request.httprequest.url_root or "")
+            if partes.scheme and partes.netloc:
+                gateway.sudo()._gts_recordar_origen(
+                    f"{partes.scheme}://{partes.netloc}"
+                )
         if update:
             self._alma_procesar(gateway, update)
 
@@ -803,15 +812,24 @@ class MailGatewayAlma(models.AbstractModel):
     def _alma_adjuntos(self, gateway, ficheros):
         """ENVIAR ADJUNTOS (David, 04-12-2026; contrato con Carlos): un
         enlace con el token de cada fichero, que el portal descarga y sube a
-        Meta. El enlace sale del MISMO origen que la URL de entrada de la
-        pasarela: el portal solo descarga del Odoo registrado en esa cuenta, y
-        `web.base.url` cambia cuando entra un admin por otro dominio.
+        Meta. El portal solo descarga del Odoo registrado en esa cuenta.
+
+        EL ORIGEN (arreglado el 09-12-2026). Hasta la 21.2 salía de
+        `webhook_url`, creyendo que era la URL registrada. No lo es: en la OCA
+        es un compute SIN GUARDAR de `web.base.url`, que Odoo reescribe cuando
+        entra un administrador por otro dominio. Entonces el enlace salía de
+        un dominio que el portal no tiene, el portal lo rechazaba y el
+        documento no salía, mientras el texto seguía saliendo. Ahora manda el
+        dominio por el que el portal llama (`_receive_update`); `webhook_url`
+        solo si todavía no ha entrado ningún evento.
 
         Los límites de Meta se miran aquí, antes de llamar: un fichero que no
         cabe es un fallo visible y no sale nada (el portal los mira también)."""
         if not ficheros:
             return []
-        partes = urlsplit(gateway.sudo().webhook_url or "")
+        partes = urlsplit(
+            gateway.sudo()._gts_origen_registrado() or gateway.sudo().webhook_url or ""
+        )
         if not partes.scheme or not partes.netloc:
             raise MailDeliveryException(
                 self.env._(
