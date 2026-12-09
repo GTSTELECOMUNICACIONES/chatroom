@@ -512,6 +512,32 @@ class DiscussChannel(models.Model):
             "alma_parametros",
         }
 
+    def _gts_solo_si_es_mia(self, message_type):
+        """LA DE UN COMPAÑERO NO SE CONTESTA (David, 09-12-2026). Escribió
+        sin darse cuenta a clientes de «Con otros operadores»: entre
+        comerciales, meterse en el cliente de otro es un problema. Para
+        escribirle hay que quedársela antes («Quedármela yo»); una nota
+        interna sí vale. Solo lo que escribe una persona desde la pantalla:
+        lo que publica el propio ChatRoom va con `no_gateway_notification`."""
+        if (
+            len(self) != 1
+            or message_type != "comment"
+            or not self.alma_es
+            or self.alma_cola != "asignada"
+            or self.alma_es_mia
+            or self.env.context.get("no_gateway_notification")
+            or not self.env.user._is_internal()
+        ):
+            return
+        raise UserError(
+            self.env._(
+                "Esta conversación la atiende %s. Para escribir al cliente, "
+                "quédatela antes con «Quedármela yo». Para avisarle sin que lo "
+                "vea el cliente, empieza el mensaje por /nota.",
+                self.alma_asignado_a,
+            )
+        )
+
     # ------------------------------------------------------------------
     # Notas internas (David, 09-12-2026)
     # ------------------------------------------------------------------
@@ -535,6 +561,7 @@ class DiscussChannel(models.Model):
             or not NOTA.match(html2plaintext(body))
             or not self.env.user._is_internal()
         ):
+            self._gts_solo_si_es_mia(kwargs.get("message_type"))
             return super().message_post(body=body, partner_ids=partner_ids, **kwargs)
         resto = NOTA_EN_HTML.sub("", str(body), count=1)
         body = Markup("<p><b>%s</b> · %s</p>%s") % (
