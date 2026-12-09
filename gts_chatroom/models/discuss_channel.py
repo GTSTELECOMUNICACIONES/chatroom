@@ -5,6 +5,7 @@ from markupsafe import Markup
 
 from odoo import api, fields, models
 from odoo.exceptions import UserError
+from odoo.tools import html2plaintext
 
 from odoo.addons.mail.tools.discuss import Store
 
@@ -15,6 +16,11 @@ RELEVO = [
     ("humano", "Una persona"),
     ("resuelta", "Resuelta"),
 ]
+
+# «/nota» al principio del mensaje: nota interna (ver `message_post`).
+NOTA = re.compile(r"^\s*/nota\b", re.IGNORECASE)
+# Lo mismo dentro del HTML del compositor, con lo que lo separe del texto.
+NOTA_EN_HTML = re.compile(r"/nota\b[\s:]*", re.IGNORECASE)
 
 # LA COLA SE DERIVA AQUI, de las piezas que manda el portal. Si el portal
 # mandara la etiqueta ya calculada, se perderia lo que el no previo. Y se
@@ -507,6 +513,60 @@ class DiscussChannel(models.Model):
         }
 
     # ------------------------------------------------------------------
+    # Notas internas (David, 09-12-2026)
+    # ------------------------------------------------------------------
+
+    def message_post(self, *, body="", partner_ids=None, **kwargs):
+        """NOTA INTERNA: «/nota texto @Fulano» en una conversación del
+        ChatRoom. El cliente no la ve, no sale al portal y no cambia el
+        relevo: es pedir ayuda a un compañero sin pasarle la conversación,
+        que es como lo hace la competencia (WATI, Trengo, Callbell...).
+
+        Va por aquí y no como comando de Discuss (`discuss.channel_commands`)
+        porque un comando recibe el texto plano y pierde las menciones; así
+        el compositor manda `partner_ids` como en cualquier mensaje. Un
+        mencionado que no está en la conversación entra como miembro: en un
+        canal que no es `channel`, Odoo solo avisa a los miembros
+        (`_get_allowed_message_partner_ids`)."""
+        if (
+            len(self) != 1
+            or not body
+            or not self.alma_es
+            or not NOTA.match(html2plaintext(body))
+            or not self.env.user._is_internal()
+        ):
+            return super().message_post(body=body, partner_ids=partner_ids, **kwargs)
+        resto = NOTA_EN_HTML.sub("", str(body), count=1)
+        body = Markup("<p><b>%s</b> · %s</p>%s") % (
+            self.env._("🔒 Nota interna"),
+            self.env._("el cliente no la ve"),
+            Markup(resto) if isinstance(body, Markup) else resto,
+        )
+        if partner_ids:
+            nuevos = (
+                self.env["res.partner"]
+                .browse(partner_ids)
+                .exists()
+                .filtered(
+                    lambda p: any(u._is_internal() for u in p.user_ids)
+                    and p not in self.channel_member_ids.partner_id
+                )
+            )
+            if nuevos:
+                self.sudo()._add_members(partners=nuevos)
+        for clave in ("message_type", "subtype_xmlid", "subtype_id"):
+            kwargs.pop(clave, None)
+        return super(
+            DiscussChannel, self.with_context(no_gateway_notification=True)
+        ).message_post(
+            body=body,
+            partner_ids=partner_ids,
+            message_type="comment",
+            subtype_xmlid="mail.mt_note",
+            **kwargs,
+        )
+
+    # ------------------------------------------------------------------
     # Los botones de la cola
     # ------------------------------------------------------------------
 
@@ -640,6 +700,8 @@ class DiscussChannel(models.Model):
                     ("model", "=", "discuss.channel"),
                     ("res_id", "=", self.id),
                     ("message_type", "=", "comment"),
+                    # Una nota interna no contesta al cliente.
+                    ("subtype_id", "!=", self.env.ref("mail.mt_note").id),
                 ],
                 order="date desc, id desc",
                 limit=1,

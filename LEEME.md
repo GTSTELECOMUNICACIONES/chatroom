@@ -15,6 +15,15 @@ Módulo de Odoo para atender WhatsApp desde Odoo, contra el portal de Alma.
   campos de configuración, **nunca en el código**: así un módulo que se lleven
   no sirve de nada sin saber contra qué conecta.
 
+## Notas internas (19.0.0.22.0)
+
+En una conversación del ChatRoom, un mensaje que empieza por **`/nota`** es una
+nota interna: el cliente no la ve, no sale al portal y no cambia el relevo.
+Se ve como «🔒 Nota interna · el cliente no la ve». Con **@** se puede mencionar
+a cualquiera que atienda el buzón de esa conversación, aunque no esté en ella:
+entra como miembro y le llega el aviso. Sirve para pedir ayuda a un compañero
+sin pasarle la conversación.
+
 ## Antes de subir
 
     ~/venv/bin/python tools/sin_secretos.py
