@@ -48,7 +48,8 @@ def main(ruta):
                         fin = i
                         break
             argumentos = resto[:fin]
-            if "message_type" in argumentos:
+            # Un override que reenvía `**kwargs` respeta el tipo que le pasen.
+            if "message_type" in argumentos or "**kwargs" in argumentos:
                 continue
             linea = texto[: casa.start()].count("\n") + 1
             print(

@@ -15,6 +15,8 @@ se le podía escribir desde su ficha.
 from odoo import api, models
 from odoo.exceptions import UserError
 
+from odoo.addons.mail.tools.discuss import Store
+
 from .mail_gateway_alma import _digitos
 
 
@@ -56,6 +58,40 @@ class ResPartner(models.Model):
                 if _digitos(normalizado) == digitos:
                     return partner
         return Partner
+
+    @api.model
+    def get_mention_suggestions_from_channel(self, channel_id, search, limit=8):
+        """En una conversación del ChatRoom, @ sugiere también a quien
+        atiende su buzón aunque no esté en ella: así una nota interna puede
+        llamar a un compañero (`discuss.channel.message_post`), que entra al
+        mencionarlo. Odoo de serie solo sugiere a los miembros."""
+        resultado = super().get_mention_suggestions_from_channel(
+            channel_id, search, limit=limit
+        )
+        canal = self.env["discuss.channel"].search([("id", "=", channel_id)])
+        if not canal.alma_es:
+            return resultado
+        termino = (search or "").lower()
+        operadores = (
+            canal.sudo()
+            .gateway_id.gts_buzon_id.usuario_ids.filtered(
+                lambda u: u.active
+                and u.has_group("mail_gateway.gateway_user")
+                and termino in (u.name or "").lower()
+            )
+            .partner_id
+            - canal.channel_member_ids.partner_id
+        )[:limit]
+        if not operadores:
+            return resultado
+        # Rama 18: los datos de un contacto para las sugerencias son los de
+        # `Store(contactos)`, como en `get_mention_suggestions`
+        # (mail/models/res_partner.py); `_get_store_mention_fields` es de la 19.
+        extra = Store(operadores).get_result()
+        for modelo, filas in extra.items():
+            if isinstance(filas, list):
+                resultado.setdefault(modelo, []).extend(filas)
+        return resultado
 
     def _gts_pasarelas_alma(self):
         return (

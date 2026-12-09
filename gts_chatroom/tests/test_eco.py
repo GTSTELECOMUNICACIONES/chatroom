@@ -246,3 +246,24 @@ class TestOrigenDeLosAdjuntos(TransactionCase):
             self.gateway, self.fichero
         )
         self.assertTrue(adjuntos[0]["url"].startswith("https://base.invalid/"))
+
+    def test_nota_interna_no_sale(self):
+        """«/nota» se queda en Odoo: sin notificación de pasarela, sin
+        llamar al portal, como nota y con el aviso de que el cliente no la
+        ve. Un compañero mencionado entra en la conversación."""
+        companero = self.env["res.users"].create(
+            {"name": "Técnico de prueba", "login": "tecnico-nota@example.com"}
+        )
+        with patch(REQUEST) as peticion:
+            nota = self.canal.message_post(
+                body="<p>/nota mira esto</p>",
+                message_type="comment",
+                partner_ids=companero.partner_id.ids,
+            )
+        peticion.assert_not_called()
+        self.assertFalse(nota.gateway_notification_ids)
+        self.assertEqual(nota.subtype_id, self.env.ref("mail.mt_note"))
+        self.assertIn("Nota interna", str(nota.body))
+        self.assertNotIn("/nota", str(nota.body))
+        self.assertIn(companero.partner_id, self.canal.channel_member_ids.partner_id)
+        self.assertIn(companero.partner_id, nota.partner_ids)
