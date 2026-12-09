@@ -106,6 +106,18 @@
         </div>
     </t>
 
+    <!-- La lleva un compañero: el cuadro solo vale para notas internas. -->
+    <t t-name="gts_chatroom.DeUnCompanero">
+        <div class="o-gts-AtenderParaEscribir d-flex flex-wrap align-items-center justify-content-center gap-2 border-top bg-200 p-2">
+            <span class="text-muted">
+                La atiende <b t-esc="thread.gts_asignado_a"/>. Para avisarle sin que lo vea el cliente, empieza por <b>/nota</b>.
+            </span>
+            <button class="btn btn-secondary btn-sm" t-on-click="() => this.gtsAtender()">
+                <i class="fa fa-hand-paper-o me-1" role="presentation"/>Quedármela yo
+            </button>
+        </div>
+    </t>
+
     <!-- Rama 18: el cuadro de escribir de Discuss está en mail.Discuss
          (core/public_web/discuss.xml); mail.DiscussContent es de la 19. -->
     <t t-inherit="mail.Discuss" t-inherit-mode="extension">
@@ -115,7 +127,10 @@
                 <t t-set="explicacion" t-value="thread.gts_corte_explicacion"/>
             </t>
             <t t-elif="gtsSinAtender" t-call="gts_chatroom.AtenderParaEscribir"/>
-            <t t-else="">$0</t>
+            <t t-else="">
+                <t t-if="gtsDeUnCompanero" t-call="gts_chatroom.DeUnCompanero"/>
+                $0
+            </t>
         </xpath>
     </t>
 
@@ -126,7 +141,10 @@
                 <t t-set="explicacion" t-value="thread.gts_corte_explicacion"/>
             </t>
             <t t-elif="gtsSinAtender" t-call="gts_chatroom.AtenderParaEscribir"/>
-            <t t-else="">$0</t>
+            <t t-else="">
+                <t t-if="gtsDeUnCompanero" t-call="gts_chatroom.DeUnCompanero"/>
+                $0
+            </t>
         </xpath>
     </t>
 

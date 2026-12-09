@@ -54,6 +54,15 @@ a cualquiera que atienda el buzón de esa conversación, aunque no esté en ella
 entra como miembro y le llega el aviso. Sirve para pedir ayuda a un compañero
 sin pasarle la conversación.
 
+## Solo se escribe en lo que es tuyo (19.0.0.23.0)
+
+Para escribir al cliente, la conversación tiene que estar asignada a ti.
+- En la bandeja, con la IA, contestada sin dueño o resuelta, el cuadro de
+  escribir se cambia por «Atender: me la quedo».
+- En la de un compañero, el cuadro se queda solo para notas internas, con el
+  aviso «La atiende …» y el botón «Quedármela yo». El servidor rechaza lo que
+  no empiece por `/nota`.
+
 ## Antes de subir
 
     ~/venv/bin/python tools/sin_secretos.py

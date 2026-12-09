@@ -7,6 +7,7 @@ En las pruebas no hay commit, asi que `_send` envia en el acto en vez de en
 
 from unittest.mock import MagicMock, patch
 
+from odoo.exceptions import UserError
 from odoo.tests import TransactionCase, tagged
 
 from odoo.addons.gts_chatroom.models.mail_gateway_alma import _fecha
@@ -267,3 +268,19 @@ class TestOrigenDeLosAdjuntos(TransactionCase):
         self.assertNotIn("/nota", str(nota.body))
         self.assertIn(companero.partner_id, self.canal.channel_member_ids.partner_id)
         self.assertIn(companero.partner_id, nota.partner_ids)
+
+    def test_la_de_un_companero_no_se_contesta(self):
+        """Asignada a otra persona: escribir al cliente da error y no llama
+        al portal; una nota interna sí se puede."""
+        self.canal.sudo().write(
+            {"alma_relevo": "humano", "alma_asignado_a": "otra@example.com"}
+        )
+        self.assertEqual(self.canal.alma_cola, "asignada")
+        with patch(REQUEST) as peticion:
+            with self.assertRaises(UserError):
+                self.canal.message_post(body="<p>Hola</p>", message_type="comment")
+            nota = self.canal.message_post(
+                body="<p>/nota te escribe otra vez</p>", message_type="comment"
+            )
+        peticion.assert_not_called()
+        self.assertIn("Nota interna", str(nota.body))

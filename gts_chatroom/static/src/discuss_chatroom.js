@@ -665,11 +665,26 @@ threadActionsRegistry
 // ChatRoom y en la pantalla de conversaciones de siempre.
 // ---------------------------------------------------------------------
 
+// SOLO SE ESCRIBE EN LO QUE ES TUYO (David, 09-12-2026): se metió en
+// «Con otros operadores» sin darse cuenta y escribió a los clientes de sus
+// compañeros. Para contestar, la conversación tiene que ser tuya: en la
+// bandeja, con la IA, contestada sin dueño o resuelta, el cuadro se cambia
+// por «Atender». En la de un compañero el cuadro se queda, para las notas
+// internas, con un aviso encima; el servidor rechaza lo que no sea nota.
 function sinAtender(thread) {
     return (
         thread?.model === "discuss.channel" &&
         thread.channel_type === "gateway" &&
-        thread.gts_cola === "esperando"
+        ["esperando", "contestada", "ia", "resuelta"].includes(thread.gts_cola)
+    );
+}
+
+function deUnCompanero(thread) {
+    return (
+        thread?.model === "discuss.channel" &&
+        thread.channel_type === "gateway" &&
+        thread.gts_cola === "asignada" &&
+        !esMia(thread)
     );
 }
 
@@ -687,6 +702,9 @@ const atenderAntesDeEscribir = {
     },
     get gtsSinAtender() {
         return sinAtender(this.thread);
+    },
+    get gtsDeUnCompanero() {
+        return deUnCompanero(this.thread);
     },
     async gtsAtender() {
         await cambiarRelevo(this, this.thread, "action_alma_atender");
