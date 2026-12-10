@@ -54,8 +54,11 @@
                             </t>
                             <t t-else="">
                                 <div class="small text-muted mb-2">
-                                    <t t-esc="estado.vista === 'dia' ? 'Últimos 30 días' : 'Últimos 12 meses'"/>: <b t-esc="numero(total)"/> créditos
+                                    <t t-esc="estado.vista === 'dia' ? 'Últimos 30 días' : 'Últimos 12 meses'"/>: <b t-esc="numero(total)"/> créditos<t t-if="totalIa">, de ellos <b t-esc="numero(totalIa)"/> de la IA (<t t-esc="parteIa"/> %)</t>
                                 </div>
+                                <div t-if="avisos.incompleto" class="alert alert-warning small py-1">El servidor no ha podido leer todo el consumo: el total de este periodo está incompleto.</div>
+                                <div t-if="avisos.sin_tarifar" class="alert alert-warning small py-1">Hay <t t-esc="avisos.sin_tarifar"/> consumos todavía sin pasar a créditos: el total crecerá.</div>
+                                <div t-if="avisos.sin_atribuir" class="alert alert-info small py-1">Parte del consumo no se ha podido repartir por tipo o canal.</div>
                                 <div class="o-gts-Saldo-barras d-flex align-items-end gap-1">
                                     <div t-foreach="filas" t-as="f" t-key="f.fecha" class="o-gts-Saldo-barra flex-fill d-flex flex-column align-items-center" t-att-title="etiqueta(f.fecha) + ': ' + numero(f.creditos) + ' créditos'">
                                         <div class="o-gts-Saldo-relleno w-100 rounded-top d-flex flex-column-reverse overflow-hidden" t-att-style="altura(f)">
