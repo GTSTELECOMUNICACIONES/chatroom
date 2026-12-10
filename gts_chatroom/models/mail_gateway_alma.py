@@ -1068,12 +1068,11 @@ class MailGatewayAlma(models.AbstractModel):
         # ANTES de contestar el 202, sin la ventana en que la IA contestaba
         # por encima. Aquí se copia lo que dice que ha quedado.
         if datos.get("relevo"):
+            estado = {"relevo": datos["relevo"], "espera": False}
+            if "asignado_a" in datos:
+                estado["asignado_a"] = datos["asignado_a"]
             canal.sudo()._alma_aplicar_estado(
-                {
-                    "relevo": datos["relevo"],
-                    "asignado_a": datos.get("asignado_a"),
-                    "espera": False,
-                },
+                estado,
                 fields.Datetime.now(),
                 confirmado=True,
             )

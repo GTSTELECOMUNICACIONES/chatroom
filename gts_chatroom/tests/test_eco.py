@@ -329,3 +329,26 @@ class TestOrigenDeLosAdjuntos(TransactionCase):
         self.assertEqual(mia["saldo_disponible"], 6)
         self.assertFalse(datos["consumo"])
         self.assertEqual(datos["url_tienda"], "https://tienda.invalid/creditos")
+
+    def test_sin_asignado_a_se_conserva_el_dueno(self):
+        """Sin la clave, el portal no sabe quién es: se conserva el dueño.
+        Con `null`, no la lleva nadie (Carlos, 10-12-2026)."""
+        canal = self.env["mail.gateway.alma"]._get_channel(
+            self.gateway,
+            TELEFONO,
+            {"telefono": TELEFONO, "nombre": "Cliente de prueba"},
+            force_create=True,
+        )
+        canal._alma_aplicar_estado(
+            {"relevo": "humano", "asignado_a": "david@example.com"},
+            _fecha("2026-12-10T13:53:00Z"),
+        )
+        canal._alma_aplicar_estado(
+            {"relevo": "humano", "espera": True}, _fecha("2026-12-10T16:28:53Z")
+        )
+        self.assertEqual(canal.alma_asignado_a, "david@example.com")
+        canal._alma_aplicar_estado(
+            {"relevo": "humano", "asignado_a": None, "espera": True},
+            _fecha("2026-12-10T16:30:00Z"),
+        )
+        self.assertFalse(canal.alma_asignado_a)
