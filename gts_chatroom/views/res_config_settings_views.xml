@@ -12,6 +12,27 @@
                     name="gts_chatroom"
                     groups="base.group_system"
                 >
+                    <block title="Saldo y recargas" name="gts_chatroom_saldo">
+                        <setting
+                            id="gts_chatroom_saldo"
+                            string="Saldo de la cuenta"
+                            help="Lo dice el servidor de ChatRoom; se comprueba solo cada 5 minutos. Para recargar, compra créditos en la tienda y pega el código de recarga en el pedido."
+                        >
+                            <div class="content-group">
+                                <div class="mt8">
+                                    <field name="gts_cuenta_cortada" invisible="1" />
+                                    <span class="badge text-bg-danger me-2" invisible="not gts_cuenta_cortada">Sin saldo: no se puede enviar</span>
+                                    <span class="badge text-bg-success me-2" invisible="gts_cuenta_cortada">Activa</span>
+                                    <field name="gts_saldo_texto" readonly="1" class="oe_inline" placeholder="Sin datos todavía" />
+                                </div>
+                                <div class="mt8">
+                                    <label for="gts_codigo_recarga" class="o_light_label me-2" />
+                                    <field name="gts_codigo_recarga" readonly="1" widget="CopyClipboardChar" class="oe_inline" placeholder="Sin datos todavía" />
+                                </div>
+                                <button name="action_gts_comprobar_saldo" type="object" string="Ya he recargado, comprobar" icon="fa-refresh" class="btn-link mt8 p-0" />
+                            </div>
+                        </setting>
+                    </block>
                     <block title="Conversaciones que esperan" name="gts_chatroom_esperas">
                         <setting
                             id="gts_chatroom_aviso_espera"
