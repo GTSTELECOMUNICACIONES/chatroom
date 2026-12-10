@@ -16,7 +16,12 @@
         <div class="o-gts-CuentaCortada alert alert-danger m-0 rounded-0 border-0 border-top p-3" role="alert">
             <div class="fw-bold"><i class="fa fa-exclamation-triangle me-2" role="presentation"/><t t-esc="titulo or 'El envío está cortado'"/></div>
             <div t-if="explicacion" class="small mt-1" t-esc="explicacion"/>
+            <div t-if="saldo" class="small mt-1" t-esc="saldo"/>
             <div class="small mt-1 fw-bold">No se puede escribir: lo que se enviara no llegaría al cliente.</div>
+            <div t-if="codigo" class="small mt-1">Para recargar, usa tu código de recarga: <b class="font-monospace user-select-all" t-esc="codigo"/></div>
+            <button type="button" class="btn btn-link btn-sm p-0 mt-1" t-on-click="() => this.gtsComprobarSaldo()">
+                <i class="fa fa-refresh me-1" role="presentation"/>Ya he recargado, comprobar
+            </button>
         </div>
     </t>
 
@@ -25,6 +30,8 @@
             <t t-call="gts_chatroom.CuentaCortada">
                 <t t-set="titulo" t-value="corte.titulo"/>
                 <t t-set="explicacion" t-value="corte.explicacion"/>
+                <t t-set="codigo" t-value="corte.codigo"/>
+                <t t-set="saldo" t-value="corte.saldo"/>
             </t>
         </div>
         <div t-if="visible" class="o-gts-Buzon mx-2 mb-2 p-2 rounded border bg-view">
@@ -125,6 +132,8 @@
             <t t-if="gtsCortada" t-call="gts_chatroom.CuentaCortada">
                 <t t-set="titulo" t-value="thread.gts_corte_titulo"/>
                 <t t-set="explicacion" t-value="thread.gts_corte_explicacion"/>
+                <t t-set="codigo" t-value="thread.gts_codigo_recarga"/>
+                <t t-set="saldo" t-value="thread.gts_saldo_texto"/>
             </t>
             <t t-elif="gtsSinAtender" t-call="gts_chatroom.AtenderParaEscribir"/>
             <t t-else="">
@@ -139,6 +148,8 @@
             <t t-if="gtsCortada" t-call="gts_chatroom.CuentaCortada">
                 <t t-set="titulo" t-value="thread.gts_corte_titulo"/>
                 <t t-set="explicacion" t-value="thread.gts_corte_explicacion"/>
+                <t t-set="codigo" t-value="thread.gts_codigo_recarga"/>
+                <t t-set="saldo" t-value="thread.gts_saldo_texto"/>
             </t>
             <t t-elif="gtsSinAtender" t-call="gts_chatroom.AtenderParaEscribir"/>
             <t t-else="">

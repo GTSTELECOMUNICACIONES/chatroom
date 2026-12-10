@@ -1,8 +1,46 @@
 import json
+import logging
 import secrets
 
+import requests
+
 from odoo import api, fields, models
-from odoo.exceptions import UserError
+from odoo.exceptions import AccessError, UserError
+
+from .mail_gateway_alma import _digitos
+
+_logger = logging.getLogger(__name__)
+
+CAMPOS_CUENTA = (
+    "saldo_bono",
+    "saldo_plan",
+    "consumido_periodo",
+    "saldo_disponible",
+    "codigo_recarga",
+    "calculado_en",
+)
+
+
+def _texto_saldo(env, cuenta):
+    """«Disponible 0: plan 0 + bono 1 − consumido 2.987». Vacío si el portal
+    no lo sabe: un saldo desconocido no se pinta como cero."""
+    numeros = [
+        cuenta.get(c)
+        for c in ("saldo_disponible", "saldo_plan", "saldo_bono", "consumido_periodo")
+    ]
+    if any(not isinstance(n, int | float) for n in numeros):
+        return ""
+    disponible, plan, bono, consumido = (
+        f"{int(n):,}".replace(",", ".") for n in numeros
+    )
+    return env._(
+        "Disponible %(disponible)s créditos: plan %(plan)s + bono %(bono)s − "
+        "consumido este periodo %(consumido)s",
+        disponible=disponible,
+        plan=plan,
+        bono=bono,
+        consumido=consumido,
+    )
 
 
 class MailGateway(models.Model):
@@ -87,11 +125,118 @@ class MailGateway(models.Model):
     def _gts_datos_corte(self):
         """Lo que pinta la banda roja; vacío si no hay pasarela."""
         corte = self[:1]._gts_corte() if self else {}
+        cuenta = self[:1]._gts_cuenta() if self else {}
         return {
             "gts_cortada": bool(corte.get("cortada")),
             "gts_corte_titulo": corte.get("titulo") or False,
             "gts_corte_explicacion": corte.get("explicacion") or False,
+            "gts_codigo_recarga": cuenta.get("codigo_recarga") or False,
+            "gts_saldo_texto": _texto_saldo(self.env, cuenta) or False,
         }
+
+    # EL ESTADO DE LA CUENTA, PREGUNTADO (David y Carlos, 10-12-2026). El
+    # corte llegaba solo con el `estado` de una conversación o con el 402 de
+    # /enviar: tras recargar, si nadie escribía, la banda roja no se iba
+    # nunca. GET /api/odoo/cuenta lo dice en cualquier momento; lo pregunta un
+    # cron cada 5 minutos (la autoridad: un trial que caduca o un periodo que
+    # se cierra no generan ningún evento) y el botón «Ya he recargado,
+    # comprobar» de la banda, como el de la licencia de Odoo. Trae también el
+    # código de recarga y los saldos. Los saldos pueden venir `null` si el
+    # portal no pudo leer el monedero: eso es «no se sabe», nunca un cero.
+
+    def _gts_clave_cuenta(self):
+        return f"gts_chatroom.cuenta.{self.id}"
+
+    def _gts_cuenta(self):
+        self.ensure_one()
+        crudo = (
+            self.env["ir.config_parameter"].sudo().get_param(self._gts_clave_cuenta())
+        )
+        try:
+            datos = json.loads(crudo) if crudo else {}
+        except ValueError:
+            datos = {}
+        return datos if isinstance(datos, dict) else {}
+
+    def _gts_comprobar_cuenta(self):
+        """Pregunta al portal y aplica el corte. Lanza UserError si falla."""
+        self.ensure_one()
+        alma = self.env["mail.gateway.alma"].with_company(
+            self.company_id or self.env.company
+        )
+        params = {"numero": _digitos(self.alma_numero)} if self.alma_numero else {}
+        try:
+            respuesta = alma._alma_peticion(
+                self, "GET", "/api/odoo/cuenta", params=params
+            )
+        except requests.RequestException as error:
+            raise UserError(
+                self.env._(
+                    "El servidor de ChatRoom no contesta (%s).", type(error).__name__
+                )
+            ) from None
+        datos = alma._alma_json(respuesta)
+        if not alma._alma_ok(respuesta, datos) or "cortada" not in datos:
+            raise UserError(alma._alma_texto_error(respuesta, datos))
+        cuenta = {clave: datos.get(clave) for clave in CAMPOS_CUENTA}
+        cambia_cuenta = cuenta != self._gts_cuenta()
+        if cambia_cuenta:
+            self.env["ir.config_parameter"].sudo().set_param(
+                self._gts_clave_cuenta(), json.dumps(cuenta)
+            )
+        antes = self._gts_corte()
+        self._alma_aplicar_corte(datos)
+        if cambia_cuenta and antes == self._gts_corte():
+            # El corte no cambió (no avisa él) pero sí el código o los saldos.
+            self.env["discuss.channel"].sudo().search(
+                [("gateway_id", "=", self.id)]
+            )._gts_avisar_cola()
+        return datos
+
+    @api.model
+    def gts_comprobar_cuentas(self):
+        """El botón de la banda roja: todas las cuentas del ChatRoom."""
+        if not self.env.user.has_group("mail_gateway.gateway_user"):
+            raise AccessError(self.env._("No tienes acceso al ChatRoom."))
+        resultado = []
+        for pasarela in self._gts_pasarelas_alma():
+            try:
+                datos = pasarela._gts_comprobar_cuenta()
+            except UserError as error:
+                resultado.append({"nombre": pasarela.name, "error": str(error)})
+                continue
+            resultado.append(
+                {
+                    "nombre": pasarela.name,
+                    "cortada": bool(datos.get("cortada")),
+                    "titulo": datos.get("corte_titulo") or False,
+                    "saldo": _texto_saldo(self.env, datos) or False,
+                }
+            )
+        return resultado
+
+    @api.model
+    def _gts_comprobar_cuentas_cron(self):
+        for pasarela in self._gts_pasarelas_alma():
+            try:
+                with self.env.cr.savepoint():
+                    pasarela._gts_comprobar_cuenta()
+            except UserError as error:
+                _logger.info(
+                    "ChatRoom: no se pudo comprobar la cuenta de la pasarela %s: %s",
+                    pasarela.id,
+                    error,
+                )
+
+    @api.model
+    def _gts_pasarelas_alma(self):
+        return self.sudo().search(
+            [
+                ("gateway_type", "=", "alma"),
+                ("integrated_webhook_state", "=", "integrated"),
+                ("alma_url", "!=", False),
+            ]
+        )
 
     # EL ORIGEN QUE EL PORTAL TIENE REGISTRADO (09-12-2026). El portal solo
     # descarga un adjunto si la URL es del Odoo enlazado a esa cuenta (la

@@ -203,6 +203,8 @@ patch(Thread.prototype, {
         this.gts_cortada = Record.attr(false);
         this.gts_corte_titulo = Record.attr(false);
         this.gts_corte_explicacion = Record.attr(false);
+        this.gts_codigo_recarga = Record.attr(false);
+        this.gts_saldo_texto = Record.attr(false);
     },
     _computeDiscussAppCategory() {
         if (this.channel_type === "gateway" && this.gts_cola) {
@@ -427,15 +429,30 @@ export class GtsBuzon extends Component {
         );
         const vivo = hilos.find((t) => t.gts_cortada);
         if (vivo) {
-            return { titulo: vivo.gts_corte_titulo, explicacion: vivo.gts_corte_explicacion };
+            return {
+                titulo: vivo.gts_corte_titulo,
+                explicacion: vivo.gts_corte_explicacion,
+                codigo: vivo.gts_codigo_recarga,
+                saldo: vivo.gts_saldo_texto,
+            };
         }
         const conocidos = new Set(hilos.map((t) => t.gts_canal_id));
         const canal = this.estado.buzones
             .flatMap((b) => b.canales)
             .find((c) => c.gts_cortada && !conocidos.has(c.id));
         return canal
-            ? { titulo: canal.gts_corte_titulo, explicacion: canal.gts_corte_explicacion }
+            ? {
+                  titulo: canal.gts_corte_titulo,
+                  explicacion: canal.gts_corte_explicacion,
+                  codigo: canal.gts_codigo_recarga,
+                  saldo: canal.gts_saldo_texto,
+              }
             : false;
+    }
+
+    async gtsComprobarSaldo() {
+        await comprobarSaldo(this);
+        this.estado.buzones = await this.orm.call("gts.chatroom.buzon", "gts_mis_buzones", []);
     }
 
     avisar() {
@@ -536,6 +553,31 @@ function esDelPortal(owner, thread) {
         Boolean(thread.gts_cola) &&
         (!owner.props.chatWindow || owner.props.chatWindow.isOpen)
     );
+}
+
+/** «Ya he recargado, comprobar» (David, 10-12-2026), como el botón de la
+ * licencia de Odoo: pregunta al servidor de ChatRoom por cada cuenta. Si ya
+ * no está cortada, la banda se va sola con el aviso del bus. */
+async function comprobarSaldo(owner) {
+    const cuentas = await owner.env.services.orm.call("mail.gateway", "gts_comprobar_cuentas", []);
+    const cortadas = cuentas.filter((c) => c.cortada);
+    const fallos = cuentas.filter((c) => c.error);
+    if (fallos.length) {
+        owner.env.services.notification.add(fallos.map((c) => c.error).join("\n"), {
+            type: "danger",
+            title: _t("No se ha podido comprobar"),
+        });
+    } else if (cortadas.length) {
+        owner.env.services.notification.add(
+            cortadas.map((c) => c.saldo || c.titulo || c.nombre).join("\n"),
+            { type: "warning", title: _t("Sigue sin saldo") }
+        );
+    } else {
+        owner.env.services.notification.add(_t("Ya puedes escribir."), {
+            type: "success",
+            title: _t("Saldo comprobado"),
+        });
+    }
 }
 
 async function cambiarRelevo(owner, thread, metodo) {
@@ -708,6 +750,9 @@ const atenderAntesDeEscribir = {
     },
     async gtsAtender() {
         await cambiarRelevo(this, this.thread, "action_alma_atender");
+    },
+    async gtsComprobarSaldo() {
+        await comprobarSaldo(this);
     },
 };
 

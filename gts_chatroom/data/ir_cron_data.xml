@@ -46,4 +46,16 @@
         <field name="interval_number">1</field>
         <field name="interval_type">days</field>
     </record>
+
+    <!-- El estado de cada cuenta en el servidor de ChatRoom (10-12-2026): un
+         trial que caduca o un periodo que se cierra no mandan ningún evento,
+         así que se pregunta. Quita la banda roja tras una recarga. -->
+    <record id="ir_cron_comprobar_cuentas" model="ir.cron">
+        <field name="name">ChatRoom: comprobar el saldo de las cuentas</field>
+        <field name="model_id" ref="mail_gateway.model_mail_gateway" />
+        <field name="state">code</field>
+        <field name="code">model._gts_comprobar_cuentas_cron()</field>
+        <field name="interval_number">5</field>
+        <field name="interval_type">minutes</field>
+    </record>
 </odoo>
