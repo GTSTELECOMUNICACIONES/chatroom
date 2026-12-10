@@ -318,6 +318,16 @@ class MailGateway(models.Model):
                 if isinstance(fila, dict)
             ]
             resultado.setdefault("recargas", datos.get("recargas") or [])
+            # Avisos de Carlos (10-12-2026): un total incompleto no se pinta
+            # como bueno. `completo` false = la lectura se quedó corta;
+            # `atribucion_completa` false = parte del desglose sin atribuir por
+            # un fallo del portal; `eventos_sin_tarifar` = consumo sin pasar a
+            # créditos (falta tarifa), NO consumo cero.
+            resultado[f"avisos_{agrupar}"] = {
+                "incompleto": datos.get("completo") is False,
+                "sin_atribuir": datos.get("atribucion_completa") is False,
+                "sin_tarifar": datos.get("eventos_sin_tarifar") or 0,
+            }
         return resultado
 
     @api.model

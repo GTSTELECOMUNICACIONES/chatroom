@@ -10,14 +10,27 @@ import { useService } from "@web/core/utils/hooks";
  * desglosado, el código de recarga, «Recargar» (copia el código y abre la
  * tienda) y el consumo por día y por mes en barras.
  */
+// Las claves de /api/odoo/consumo (Carlos, 10-12-2026). Una respuesta de la
+// IA gasta dos: pensarla (ia_modelo) y entregarla (ia_mensajes). «movil» es lo
+// que una persona manda desde su propio WhatsApp y va aparte de «humano»: no
+// pasa por el ChatRoom. «sin_canal» es lo que no tiene mensaje detrás (el
+// modelo, la voz): está para que la suma cuadre con el total.
 const NOMBRES = {
-    ia: _t("Atendido por la IA"),
-    humano: _t("Atendido por personas"),
+    ia: _t("IA"),
+    ia_modelo: _t("IA: pensar la respuesta"),
+    ia_mensajes: _t("IA: enviar la respuesta"),
+    humano: _t("Personas desde el ChatRoom"),
+    movil: _t("Personas desde el móvil"),
     plantilla: _t("Plantillas y comunicados"),
     voz: _t("Llamadas con IA"),
+    sistema: _t("Avisos del sistema"),
+    mensaje_sin_atribuir: _t("Sin atribuir"),
     whatsapp: "WhatsApp",
     instagram: "Instagram",
+    facebook: "Messenger",
     messenger: "Messenger",
+    webchat: _t("Chat de la web"),
+    sin_canal: _t("Sin canal (modelo de IA, voz)"),
 };
 
 export class GtsChatroomSaldo extends Component {
@@ -99,6 +112,20 @@ export class GtsChatroomSaldo extends Component {
                 valor,
                 parte: this.total ? Math.round((valor / this.total) * 100) : 0,
             }));
+    }
+
+    /** Lo que gasta la IA en total (pensar + enviar), para el resumen. */
+    get totalIa() {
+        const tipos = Object.fromEntries(this.desglose("por_tipo").map((x) => [x.clave, x.valor]));
+        return (tipos.ia || 0) + (tipos.ia_modelo || 0) + (tipos.ia_mensajes || 0);
+    }
+
+    get parteIa() {
+        return this.total ? Math.round((this.totalIa / this.total) * 100) : 0;
+    }
+
+    get avisos() {
+        return this.estado.datos?.consumo?.[`avisos_${this.estado.vista}`] || {};
     }
 
     get importe() {

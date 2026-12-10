@@ -26,8 +26,19 @@
     max-width: 100%;
 }
 .o-gts-Saldo-tipo-total,
-.o-gts-Saldo-tipo-ia {
+.o-gts-Saldo-tipo-ia,
+.o-gts-Saldo-tipo-ia_modelo {
     background: #714b67;
+}
+.o-gts-Saldo-tipo-ia_mensajes {
+    background: #a77d9c;
+}
+.o-gts-Saldo-tipo-movil {
+    background: #4fb3b7;
+}
+.o-gts-Saldo-tipo-sistema,
+.o-gts-Saldo-tipo-mensaje_sin_atribuir {
+    background: #adb5bd;
 }
 .o-gts-Saldo-tipo-humano {
     background: #017e84;
