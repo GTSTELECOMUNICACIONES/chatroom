@@ -335,7 +335,7 @@ los botones de la cola darán error (a la vista, y sin cambiar nada).
   descarga va hoy dentro. No se pierde nada (lo recoge `/desde`), pero se pierde
   la inmediatez.
 
-## «Ya he recargado, comprobar» (19.0.0.24.0)
+## «Ya he recargado, comprobar» (19.0.0.24.0 y 24.1)
 
 La banda roja de cuenta cortada solo se quitaba cuando llegaba el `estado` de
 una conversación o al intentar enviar: tras recargar, si nadie escribía, no se
@@ -352,3 +352,5 @@ La banda enseña además el **código de recarga** de la cuenta y el saldo
 desglosado (disponible = plan + bono − consumido). Si el portal no sabe los
 saldos (vienen `null`), no se pintan: nunca un cero inventado.
 
+En 19.0.0.24.1, también en Ajustes › ChatRoom › **Saldo y recargas**: el
+estado de la cuenta, el saldo, el código de recarga para copiar y el botón.
