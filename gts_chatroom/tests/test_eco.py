@@ -223,6 +223,12 @@ class TestOrigenDeLosAdjuntos(TransactionCase):
         cls.fichero = cls.env["ir.attachment"].create(
             {"name": "presupuesto.pdf", "raw": b"%PDF-1.4 prueba"}
         )
+        cls.canal = cls.env["mail.gateway.alma"]._get_channel(
+            cls.gateway,
+            TELEFONO,
+            {"telefono": TELEFONO, "nombre": "Cliente de prueba"},
+            force_create=True,
+        )
 
     def test_manda_el_origen_registrado(self):
         icp = self.env["ir.config_parameter"].sudo()
@@ -333,12 +339,7 @@ class TestOrigenDeLosAdjuntos(TransactionCase):
     def test_sin_asignado_a_se_conserva_el_dueno(self):
         """Sin la clave, el portal no sabe quién es: se conserva el dueño.
         Con `null`, no la lleva nadie (Carlos, 10-12-2026)."""
-        canal = self.env["mail.gateway.alma"]._get_channel(
-            self.gateway,
-            TELEFONO,
-            {"telefono": TELEFONO, "nombre": "Cliente de prueba"},
-            force_create=True,
-        )
+        canal = self.canal
         canal._alma_aplicar_estado(
             {"relevo": "humano", "asignado_a": "david@example.com"},
             _fecha("2026-12-10T13:53:00Z"),
@@ -352,3 +353,12 @@ class TestOrigenDeLosAdjuntos(TransactionCase):
             _fecha("2026-12-10T16:30:00Z"),
         )
         self.assertFalse(canal.alma_asignado_a)
+
+    def test_reconectar_crea_y_cierra_la_actividad(self):
+        """El primer `reconectar: true` rompía: mail.gateway no tenía
+        mail.thread y mail.activity llama a `message_subscribe`."""
+        self.gateway.alma_responsable_id = self.env.ref("base.user_admin")
+        self.gateway._alma_aplicar_reconectar(True, "Token caducado")
+        self.assertEqual(len(self.gateway.activity_ids), 1)
+        self.gateway._alma_aplicar_reconectar(False, False)
+        self.assertFalse(self.gateway.activity_ids)
