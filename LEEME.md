@@ -383,3 +383,12 @@ conversaciones. Va solo en su elemento (`<t>$0</t>`) y `tools/comprobar.sh`
 lo comprueba («$0 en las plantillas»). Además, «La atiende» enseña el nombre
 del usuario y no su correo, y si el portal manda algo que no es un correo
 (un id, con el saludo automático del móvil) dice «otra persona».
+
+## 19.0.0.25.4: sin `asignado_a`, el dueño se conserva
+
+Contrato de Carlos del 10-12-2026: `asignado_a` con correo = la lleva esa
+persona; `null` = no la lleva nadie; sin la clave = el portal no ha podido
+resolverlo y Odoo conserva lo que tenía. Un `null` por error del portal le
+quitó a David una conversación viva y la mandó a «sin atender». Si la
+conversación deja de estar en manos de una persona (IA, resuelta), el dueño
+se borra aunque no venga la clave.

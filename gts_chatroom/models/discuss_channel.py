@@ -275,15 +275,22 @@ class DiscussChannel(models.Model):
                 return
             emitido_en = self.alma_estado_en
         antes = self.alma_cola
-        self.sudo().write(
-            {
-                "alma_relevo": relevo,
-                "alma_asignado_a": estado.get("asignado_a") or False,
-                "alma_espera": espera,
-                "alma_motivo_relevo": estado.get("motivo_relevo") or False,
-                "alma_estado_en": emitido_en,
-            }
-        )
+        valores = {
+            "alma_relevo": relevo,
+            "alma_espera": espera,
+            "alma_motivo_relevo": estado.get("motivo_relevo") or False,
+            "alma_estado_en": emitido_en,
+        }
+        # TRES CASOS (Carlos, 10-12-2026): `asignado_a` con correo = la lleva
+        # esa persona; `null` = no la lleva nadie; SIN la clave = el portal no
+        # lo ha podido resolver y se conserva lo que había. Un `null` por
+        # error le quitó a David una conversación viva. Si deja de estar en
+        # manos de una persona, el dueño no sigue.
+        if "asignado_a" in estado:
+            valores["alma_asignado_a"] = estado.get("asignado_a") or False
+        elif relevo != "humano":
+            valores["alma_asignado_a"] = False
+        self.sudo().write(valores)
         self._gts_avisar_cola()
         # «Esperando desde» se fija al ENTRAR en espera y no se mueve con cada
         # mensaje: la cola se ordena por cuanto lleva esperando.
