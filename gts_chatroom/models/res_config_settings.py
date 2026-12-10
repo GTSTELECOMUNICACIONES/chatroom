@@ -24,6 +24,12 @@ class ResConfigSettings(models.TransientModel):
     gts_codigo_recarga = fields.Char("Código de recarga", compute="_compute_gts_cuenta")
     gts_saldo_texto = fields.Char("Saldo", compute="_compute_gts_cuenta")
     gts_cuenta_cortada = fields.Boolean(compute="_compute_gts_cuenta")
+    gts_url_tienda = fields.Char(
+        "Tienda para recargar",
+        config_parameter="gts_chatroom.url_tienda",
+        help="Donde se compran los créditos. Si el servidor de ChatRoom manda la "
+        "suya, manda esa.",
+    )
 
     @api.depends("company_id")
     def _compute_gts_cuenta(self):

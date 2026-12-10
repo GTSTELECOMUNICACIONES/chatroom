@@ -313,3 +313,19 @@ class TestOrigenDeLosAdjuntos(TransactionCase):
         with patch(REQUEST, return_value=_respuesta(200, cuenta)):
             self.gateway._gts_comprobar_cuenta()
         self.assertFalse(self.gateway._gts_datos_corte()["gts_saldo_texto"])
+
+    def test_saldo_sin_historico_de_consumo(self):
+        """La pantalla Saldo sale aunque el portal aún no tenga /consumo."""
+        cuenta = {
+            "cortada": False,
+            "saldo_disponible": 6,
+            "codigo_recarga": "REC-LD8L-94MJ",
+            "url_recarga": "https://tienda.invalid/creditos",
+        }
+        respuestas = [_respuesta(200, cuenta), _respuesta(404, {"error": "no"})]
+        with patch(REQUEST, side_effect=respuestas):
+            datos = self.env["mail.gateway"].gts_saldo(comprobar=True)
+        mia = next(c for c in datos["cuentas"] if c["id"] == self.gateway.id)
+        self.assertEqual(mia["saldo_disponible"], 6)
+        self.assertFalse(datos["consumo"])
+        self.assertEqual(datos["url_tienda"], "https://tienda.invalid/creditos")

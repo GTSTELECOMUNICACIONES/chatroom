@@ -384,3 +384,17 @@ saldos (vienen `null`), no se pintan: nunca un cero inventado.
 
 En 19.0.0.24.1, también en Ajustes › ChatRoom › **Saldo y recargas**: el
 estado de la cuenta, el saldo, el código de recarga para copiar y el botón.
+
+## Pantalla «Saldo» (19.0.0.25.0)
+
+David, 10-12-2026: el saldo «ahí encima», sin entrar en Ajustes. Menú
+**Saldo · 1.234** en la barra del ChatRoom (el número es el de la última
+comprobación; el menú nunca llama al portal). Dentro: el saldo desglosado, el
+código de recarga, **Recargar** (copia el código y abre la tienda) y el
+consumo por día (30 días) y por mes (12 meses) en barras, de
+`GET /api/odoo/consumo` (Carlos). Mientras el portal no lo tenga, la pantalla
+lo dice y lo demás funciona. La tienda sale de `url_recarga` en /cuenta o, si
+no, de Ajustes › ChatRoom › Tienda para recargar.
+
+No va en la barra de arriba de Odoo (systray) a propósito: un fallo ahí deja el
+backend entero en blanco, y ya pasó.

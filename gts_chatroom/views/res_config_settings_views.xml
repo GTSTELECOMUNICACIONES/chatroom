@@ -29,6 +29,10 @@
                                     <label for="gts_codigo_recarga" class="o_light_label me-2" />
                                     <field name="gts_codigo_recarga" readonly="1" widget="CopyClipboardChar" class="oe_inline" placeholder="Sin datos todavía" />
                                 </div>
+                                <div class="mt8">
+                                    <label for="gts_url_tienda" class="o_light_label me-2" />
+                                    <field name="gts_url_tienda" class="oe_inline" placeholder="https://…" />
+                                </div>
                                 <button name="action_gts_comprobar_saldo" type="object" string="Ya he recargado, comprobar" icon="fa-refresh" class="btn-link mt8 p-0" />
                             </div>
                         </setting>

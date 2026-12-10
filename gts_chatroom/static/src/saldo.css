@@ -1,0 +1,28 @@
+.o-gts-Saldo-cifra {
+    font-size: 2.6rem;
+    font-weight: 700;
+    line-height: 1.1;
+}
+.o-gts-Saldo-barras {
+    height: 220px;
+}
+.o-gts-Saldo-barra {
+    height: 100%;
+    justify-content: flex-end;
+    min-width: 0;
+}
+.o-gts-Saldo-relleno {
+    background: var(--bs-primary, #714b67);
+    min-height: 2px;
+    opacity: 0.85;
+}
+.o-gts-Saldo-barra:hover .o-gts-Saldo-relleno {
+    opacity: 1;
+}
+.o-gts-Saldo-fecha {
+    font-size: 0.65rem;
+    color: var(--bs-secondary-color, #6c757d);
+    white-space: nowrap;
+    overflow: hidden;
+    max-width: 100%;
+}
