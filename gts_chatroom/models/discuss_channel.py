@@ -336,6 +336,25 @@ class DiscussChannel(models.Model):
     # La cola en la pantalla de Chats (David, 26-11-2026)
     # ------------------------------------------------------------------
 
+    def _gts_nombre_asignado(self):
+        """El nombre de quien la atiende, no su correo. El portal puede mandar
+        en `asignado_a` algo que no es un correo (un id suyo, 10-12-2026, con
+        el saludo automático del móvil): eso no se enseña tal cual."""
+        self.ensure_one()
+        valor = (self.alma_asignado_a or "").strip()
+        if not valor:
+            return False
+        if "@" not in valor:
+            return self.env._("otra persona (desde el móvil o el portal)")
+        usuario = (
+            self.env["res.users"]
+            .sudo()
+            .search(
+                ["|", ("login", "=ilike", valor), ("email", "=ilike", valor)], limit=1
+            )
+        )
+        return usuario.name or valor
+
     def _gts_datos_cola(self):
         """Lo que necesita el lateral de Chats para poner la conversación en
         su apartado. «Para mí» lo decide el navegador comparando
@@ -346,6 +365,7 @@ class DiscussChannel(models.Model):
             "id": self.id,
             "gts_cola": self.alma_cola or False,
             "gts_asignado_a": (self.alma_asignado_a or "").lower() or False,
+            "gts_asignado_nombre": self._gts_nombre_asignado(),
             "gts_canal_id": self.gateway_id.id or False,
             "gts_buzon_id": self.sudo().gateway_id.gts_buzon_id.id or False,
             "gts_spam": self.alma_motivo_bloqueo == "spam",
@@ -547,7 +567,7 @@ class DiscussChannel(models.Model):
                 "Esta conversación la atiende %s. Para escribir al cliente, "
                 "quédatela antes con «Quedármela yo». Para avisarle sin que lo "
                 "vea el cliente, empieza el mensaje por /nota.",
-                self.alma_asignado_a,
+                self._gts_nombre_asignado(),
             )
         )
 

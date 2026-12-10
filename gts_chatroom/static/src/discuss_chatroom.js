@@ -197,6 +197,7 @@ patch(Thread.prototype, {
         super.setup();
         this.gts_cola = Record.attr(false);
         this.gts_asignado_a = Record.attr(false);
+        this.gts_asignado_nombre = Record.attr(false);
         this.gts_canal_id = Record.attr(false);
         this.gts_buzon_id = Record.attr(false);
         this.gts_spam = Record.attr(false);

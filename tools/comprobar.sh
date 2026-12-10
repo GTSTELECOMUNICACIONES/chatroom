@@ -37,6 +37,22 @@ import sys, pathlib, xml.dom.minidom
 for f in pathlib.Path(sys.argv[1]).rglob("*.xml"):
     xml.dom.minidom.parse(str(f))
 PY
+  # «$0» en un replace de plantilla: Odoo lo busca con .//*[text()='$0'] y
+  # SOLO lo encuentra si es el texto entero de su elemento. Con saltos de
+  # línea o hermanos alrededor se pinta «$0» literal y desaparece lo que
+  # reemplazaba (el cuadro de escribir del ChatRoom, 19.0.0.23.0-25.2).
+  paso "\$0 en las plantillas" $VENV/python - "$MOD" <<'PY'
+import sys, pathlib
+from lxml import etree
+malos = []
+for f in pathlib.Path(sys.argv[1]).rglob("*.xml"):
+    for nodo in etree.parse(str(f)).iter():
+        texto, cola = nodo.text or "", nodo.tail or ""
+        if ("$0" in texto and texto != "$0") or "$0" in cola:
+                malos.append(f"{f}:{nodo.sourceline}: «$0» tiene que ir solo, así: <t>$0</t>")
+print("\n".join(malos))
+sys.exit(1 if malos else 0)
+PY
   # Las trampas de vistas de la 19: dentro de <search> solo valen los
   # atributos del RNG, y todo <group> necesita `name` para poder heredarse.
   paso "trampas de vistas de la 19" $VENV/python "$RAIZ/tools/comprobar_vistas19.py" "$MOD"
