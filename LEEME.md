@@ -335,3 +335,20 @@ los botones de la cola darán error (a la vista, y sin cambiar nada).
   descarga va hoy dentro. No se pierde nada (lo recoge `/desde`), pero se pierde
   la inmediatez.
 
+## «Ya he recargado, comprobar» (19.0.0.24.0)
+
+La banda roja de cuenta cortada solo se quitaba cuando llegaba el `estado` de
+una conversación o al intentar enviar: tras recargar, si nadie escribía, no se
+iba nunca (GTS Racing, 10-12-2026). Ahora se pregunta al servidor de ChatRoom
+con `GET /api/odoo/cuenta` (Carlos):
+
+- cada 5 minutos, con el cron «ChatRoom: comprobar el saldo de las cuentas».
+  Es la autoridad: un periodo de prueba que caduca o un periodo que se cierra
+  no mandan ningún evento;
+- con el botón **«Ya he recargado, comprobar»** de la banda, como el de la
+  licencia de Odoo.
+
+La banda enseña además el **código de recarga** de la cuenta y el saldo
+desglosado (disponible = plan + bono − consumido). Si el portal no sabe los
+saldos (vienen `null`), no se pintan: nunca un cero inventado.
+

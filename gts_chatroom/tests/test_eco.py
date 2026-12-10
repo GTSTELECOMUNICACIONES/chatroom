@@ -284,3 +284,32 @@ class TestOrigenDeLosAdjuntos(TransactionCase):
             )
         peticion.assert_not_called()
         self.assertIn("Nota interna", str(nota.body))
+
+    def test_la_banda_roja_se_va_al_comprobar_la_cuenta(self):
+        """Tras recargar, si nadie escribe, el corte no se iba nunca
+        (GTS Racing, 10-12-2026). Ahora se pregunta GET /api/odoo/cuenta."""
+        self.gateway._alma_aplicar_corte(
+            {"cortada": True, "corte_motivo": "sin_creditos", "corte_titulo": "Sin"}
+        )
+        self.assertTrue(self.gateway._gts_datos_corte()["gts_cortada"])
+        cuenta = {
+            "cortada": False,
+            "saldo_bono": 6,
+            "saldo_plan": 0,
+            "consumido_periodo": 0,
+            "saldo_disponible": 6,
+            "codigo_recarga": "REC-LD8L-94MJ",
+        }
+        with patch(REQUEST, return_value=_respuesta(200, cuenta)) as peticion:
+            self.gateway._gts_comprobar_cuenta()
+        self.assertIn("/api/odoo/cuenta", peticion.call_args.args[1])
+        datos = self.gateway._gts_datos_corte()
+        self.assertFalse(datos["gts_cortada"])
+        self.assertEqual(datos["gts_codigo_recarga"], "REC-LD8L-94MJ")
+        self.assertIn("Disponible 6", datos["gts_saldo_texto"])
+
+    def test_un_saldo_desconocido_no_se_pinta_como_cero(self):
+        cuenta = {"cortada": True, "saldo_bono": None, "saldo_disponible": None}
+        with patch(REQUEST, return_value=_respuesta(200, cuenta)):
+            self.gateway._gts_comprobar_cuenta()
+        self.assertFalse(self.gateway._gts_datos_corte()["gts_saldo_texto"])
