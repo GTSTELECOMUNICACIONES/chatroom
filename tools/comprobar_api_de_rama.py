@@ -142,6 +142,8 @@ def revisar(raiz, rama):
 
 def main():
     rama = sys.argv[1] if len(sys.argv) > 1 else rama_del_repo()
+    # Una rama de trabajo («18.0-port», «19.0-algo») es de su plataforma.
+    rama = next((r for r in PROHIBIDO if rama.startswith(r)), rama)
     raiz = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     fallos = revisar(raiz, rama)
     if not fallos:
