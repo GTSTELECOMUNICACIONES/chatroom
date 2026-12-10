@@ -16,7 +16,7 @@ queda.
 La direccion del portal y las claves van en la ficha de la pasarela, nunca en
 el codigo: el repositorio es publico.
 """,
-    "version": "19.0.0.24.1",
+    "version": "19.0.0.25.0",
     "category": "Discuss",
     "author": "GTS Telecomunicaciones",
     "website": "https://github.com/GTSTELECOMUNICACIONES/chatroom",
@@ -50,6 +50,9 @@ el codigo: el repositorio es publico.
             "gts_chatroom/static/src/panel.js",
             "gts_chatroom/static/src/panel.xml",
             "gts_chatroom/static/src/panel.css",
+            "gts_chatroom/static/src/saldo.js",
+            "gts_chatroom/static/src/saldo.xml",
+            "gts_chatroom/static/src/saldo.css",
         ],
     },
     "application": True,

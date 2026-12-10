@@ -102,6 +102,19 @@
         <field name="code">action = model._gts_aviso_de_version()</field>
         <field name="group_ids" eval="[(4, ref('mail_gateway.gateway_user'))]" />
     </record>
+    <!-- El saldo a la vista, con «Recargar» y el consumo (David,
+         10-12-2026): static/src/saldo.js. El número lo pone ir_ui_menu.py. -->
+    <record id="action_chatroom_saldo" model="ir.actions.client">
+        <field name="name">Saldo</field>
+        <field name="tag">gts_chatroom.saldo</field>
+    </record>
+    <menuitem
+        id="menu_chatroom_saldo"
+        name="Saldo"
+        parent="menu_chatroom_root"
+        action="action_chatroom_saldo"
+        sequence="90"
+    />
     <menuitem
         id="menu_chatroom_version"
         name="Versión"

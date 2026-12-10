@@ -1,6 +1,7 @@
 import json
 import logging
 import secrets
+from datetime import timedelta
 
 import requests
 
@@ -11,12 +12,18 @@ from .mail_gateway_alma import _digitos
 
 _logger = logging.getLogger(__name__)
 
+# La tienda donde se compran créditos: la manda el portal en /cuenta
+# (`url_recarga`) y, si no, la de Ajustes › ChatRoom. Nunca escrita aquí: el
+# repositorio es público.
+PARAM_TIENDA = "gts_chatroom.url_tienda"
+
 CAMPOS_CUENTA = (
     "saldo_bono",
     "saldo_plan",
     "consumido_periodo",
     "saldo_disponible",
     "codigo_recarga",
+    "url_recarga",
     "calculado_en",
 )
 
@@ -213,6 +220,80 @@ class MailGateway(models.Model):
                     "saldo": _texto_saldo(self.env, datos) or False,
                 }
             )
+        return resultado
+
+    @api.model
+    def gts_saldo(self, comprobar=False):
+        """La pantalla «Saldo» del ChatRoom (David, 10-12-2026): el saldo a la
+        vista, «Recargar» y el consumo por día y por mes, sin entrar en
+        Ajustes. Con `comprobar` pregunta antes al servidor de ChatRoom."""
+        if not self.env.user.has_group("mail_gateway.gateway_user"):
+            raise AccessError(self.env._("No tienes acceso al ChatRoom."))
+        cuentas = []
+        consumo = False
+        for pasarela in self._gts_pasarelas_alma():
+            error = False
+            if comprobar:
+                try:
+                    pasarela._gts_comprobar_cuenta()
+                except UserError as fallo:
+                    error = str(fallo)
+            cuenta = pasarela._gts_cuenta()
+            corte = pasarela._gts_corte()
+            cuentas.append(
+                {
+                    "id": pasarela.id,
+                    "nombre": pasarela.name,
+                    "cortada": bool(corte.get("cortada")),
+                    "titulo": corte.get("titulo") or False,
+                    "explicacion": corte.get("explicacion") or False,
+                    "error": error,
+                    **{clave: cuenta.get(clave) for clave in CAMPOS_CUENTA},
+                }
+            )
+            if consumo is False:
+                consumo = pasarela._gts_consumo()
+        url = next((c["url_recarga"] for c in cuentas if c.get("url_recarga")), False)
+        url = url or self.env["ir.config_parameter"].sudo().get_param(PARAM_TIENDA)
+        return {"cuentas": cuentas, "consumo": consumo, "url_tienda": url or False}
+
+    def _gts_consumo(self):
+        """GET /api/odoo/consumo (Carlos): por día (30 días) y por mes (12).
+        Si el portal todavía no lo tiene, False: la pantalla lo dice."""
+        self.ensure_one()
+        alma = self.env["mail.gateway.alma"].with_company(
+            self.company_id or self.env.company
+        )
+        hoy = fields.Date.context_today(self)
+        resultado = {}
+        for agrupar, desde in (
+            ("dia", hoy - timedelta(days=29)),
+            ("mes", (hoy - timedelta(days=330)).replace(day=1)),
+        ):
+            try:
+                respuesta = alma._alma_peticion(
+                    self,
+                    "GET",
+                    "/api/odoo/consumo",
+                    params={
+                        "desde": desde.isoformat(),
+                        "hasta": hoy.isoformat(),
+                        "agrupar": agrupar,
+                    },
+                )
+            except requests.RequestException:
+                return False
+            datos = alma._alma_json(respuesta)
+            if not alma._alma_ok(respuesta, datos) or not isinstance(
+                datos.get("filas"), list
+            ):
+                return False
+            resultado[agrupar] = [
+                {"fecha": fila.get("fecha"), "creditos": fila.get("creditos") or 0}
+                for fila in datos["filas"]
+                if isinstance(fila, dict)
+            ]
+            resultado.setdefault("recargas", datos.get("recargas") or [])
         return resultado
 
     @api.model

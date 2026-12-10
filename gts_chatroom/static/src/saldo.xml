@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<templates xml:space="preserve">
+
+    <t t-name="gts_chatroom.Saldo">
+        <div class="o-gts-Saldo o_action h-100 overflow-auto p-3 bg-view">
+            <t t-set="d" t-value="estado.datos"/>
+            <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+                <h2 class="m-0 me-auto">Saldo del ChatRoom</h2>
+                <button class="btn btn-secondary" t-on-click="() => this.cargar(true)" t-att-disabled="estado.comprobando">
+                    <i class="fa fa-refresh me-1" t-att-class="{'fa-spin': estado.comprobando}" role="presentation"/>Comprobar ahora
+                </button>
+            </div>
+            <div t-if="d and !d.cuentas.length" class="alert alert-info">El ChatRoom todavía no tiene ninguna cuenta conectada.</div>
+            <div class="row g-3" t-if="d">
+                <div class="col-lg-4" t-foreach="d.cuentas" t-as="c" t-key="c.id">
+                    <div class="card h-100" t-att-class="c.cortada ? 'border-danger' : 'border-success'">
+                        <div class="card-body">
+                            <div class="small text-muted" t-esc="c.nombre"/>
+                            <div class="o-gts-Saldo-cifra" t-att-class="c.cortada ? 'text-danger' : 'text-success'">
+                                <t t-esc="numero(c.saldo_disponible)"/> <small class="fs-5">créditos</small>
+                            </div>
+                            <div t-if="c.cortada" class="fw-bold text-danger mb-2"><i class="fa fa-exclamation-triangle me-1" role="presentation"/><t t-esc="c.titulo or 'Sin saldo: no se puede enviar'"/></div>
+                            <div t-else="" class="fw-bold text-success mb-2"><i class="fa fa-check-circle me-1" role="presentation"/>Activa</div>
+                            <table class="table table-sm small mb-3"><tbody>
+                                <tr><td>Incluidos en el plan</td><td class="text-end" t-esc="numero(c.saldo_plan)"/></tr>
+                                <tr><td>Bonos comprados</td><td class="text-end" t-esc="numero(c.saldo_bono)"/></tr>
+                                <tr><td>Gastado este periodo</td><td class="text-end">− <t t-esc="numero(c.consumido_periodo)"/></td></tr>
+                                <tr class="fw-bold"><td>Disponible</td><td class="text-end" t-esc="numero(c.saldo_disponible)"/></tr>
+                            </tbody></table>
+                            <div t-if="c.codigo_recarga" class="mb-3">
+                                <div class="small text-muted">Tu código de recarga</div>
+                                <span class="font-monospace fs-5 user-select-all" t-esc="c.codigo_recarga"/>
+                            </div>
+                            <button class="btn btn-primary btn-lg w-100" t-on-click="() => this.recargar(c)">
+                                <i class="fa fa-credit-card me-2" role="presentation"/>Recargar
+                            </button>
+                            <div class="small text-muted mt-2">Se abre la tienda y el código se copia solo: pégalo en el pedido. Los créditos entran al pagar.</div>
+                            <div t-if="c.error" class="alert alert-warning small mt-2 mb-0" t-esc="c.error"/>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-lg-8">
+                    <div class="card h-100">
+                        <div class="card-header d-flex align-items-center gap-2">
+                            <span class="fw-bold me-auto">Consumo</span>
+                            <div class="btn-group btn-group-sm">
+                                <button class="btn" t-att-class="estado.vista === 'dia' ? 'btn-primary' : 'btn-light'" t-on-click="() => estado.vista = 'dia'">Por día</button>
+                                <button class="btn" t-att-class="estado.vista === 'mes' ? 'btn-primary' : 'btn-light'" t-on-click="() => estado.vista = 'mes'">Por mes</button>
+                            </div>
+                        </div>
+                        <div class="card-body">
+                            <t t-if="!d.consumo">
+                                <div class="text-muted text-center p-4">El detalle del consumo estará aquí muy pronto.</div>
+                            </t>
+                            <t t-else="">
+                                <div class="small text-muted mb-2">
+                                    <t t-esc="estado.vista === 'dia' ? 'Últimos 30 días' : 'Últimos 12 meses'"/>: <b t-esc="numero(total)"/> créditos
+                                </div>
+                                <div class="o-gts-Saldo-barras d-flex align-items-end gap-1">
+                                    <div t-foreach="filas" t-as="f" t-key="f.fecha" class="o-gts-Saldo-barra flex-fill d-flex flex-column align-items-center" t-att-title="etiqueta(f.fecha) + ': ' + numero(f.creditos) + ' créditos'">
+                                        <div class="o-gts-Saldo-relleno w-100 rounded-top" t-att-style="altura(f)"/>
+                                        <div class="o-gts-Saldo-fecha" t-esc="etiqueta(f.fecha)"/>
+                                    </div>
+                                </div>
+                                <t t-if="d.consumo.recargas and d.consumo.recargas.length">
+                                    <div class="fw-bold mt-3 mb-1">Recargas</div>
+                                    <table class="table table-sm small mb-0"><tbody>
+                                        <tr t-foreach="d.consumo.recargas" t-as="r" t-key="r_index">
+                                            <td t-esc="r.fecha"/><td t-esc="r.pedido"/><td class="text-end">+ <t t-esc="numero(r.creditos)"/></td>
+                                        </tr>
+                                    </tbody></table>
+                                </t>
+                            </t>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </t>
+
+</templates>

@@ -9,6 +9,9 @@ MENU_ESPERANDO = "gts_chatroom.menu_chatroom_esperando"
 # que usa el ChatRoom, y no en el nombre de la aplicación: en el icono del
 # inicio quedaba feo (David, 26-11-2026).
 MENU_VERSION = "gts_chatroom.menu_chatroom_version"
+# «Saldo · 1.234» en la barra del ChatRoom (David, 10-12-2026). Sale de lo
+# guardado en la última comprobación: aquí nunca se llama al portal.
+MENU_SALDO = "gts_chatroom.menu_chatroom_saldo"
 
 
 class IrUiMenu(models.Model):
@@ -28,6 +31,7 @@ class IrUiMenu(models.Model):
         menus = super().load_web_menus(debug)
         self._alma_version_en_el_menu(menus)
         self._gts_contadores_de_bandejas(menus)
+        self._gts_saldo_en_el_menu(menus)
         menu = next(
             (m for m in menus.values() if m.get("xmlid") == MENU_ESPERANDO), None
         )
@@ -72,6 +76,25 @@ class IrUiMenu(models.Model):
             return
         if version:
             raiz["name"] = f"v{self._gts_version_corta(version)}"
+
+    def _gts_saldo_en_el_menu(self, menus):
+        menu = next((m for m in menus.values() if m.get("xmlid") == MENU_SALDO), None)
+        if not menu:
+            return
+        try:
+            with self.env.cr.savepoint():
+                pasarela = self.env["mail.gateway"].sudo()._gts_pasarelas_alma()[:1]
+                cuenta = pasarela._gts_cuenta() if pasarela else {}
+                cortada = pasarela._gts_corte().get("cortada") if pasarela else False
+        except Exception:
+            _logger.exception("ChatRoom: no se pudo leer el saldo")
+            return
+        disponible = cuenta.get("saldo_disponible")
+        if cortada:
+            menu["name"] = self.env._("Saldo · sin saldo")
+        elif isinstance(disponible, int | float):
+            cifra = f"{int(disponible):,}".replace(",", ".")
+            menu["name"] = f"{menu['name']} · {cifra}"
 
     def _gts_version_corta(self, version):
         """«19.0.0.11.7» → «0.11.7»."""
