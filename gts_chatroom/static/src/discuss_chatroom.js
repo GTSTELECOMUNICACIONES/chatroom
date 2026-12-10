@@ -185,6 +185,7 @@ patch(Thread.prototype, {
         super.setup();
         this.gts_cola = fields.Attr(false);
         this.gts_asignado_a = fields.Attr(false);
+        this.gts_asignado_nombre = fields.Attr(false);
         this.gts_canal_id = fields.Attr(false);
         this.gts_buzon_id = fields.Attr(false);
         this.gts_spam = fields.Attr(false);

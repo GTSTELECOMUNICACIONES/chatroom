@@ -373,3 +373,13 @@ En 19.0.0.25.1, el consumo desglosado si el portal lo manda en `/consumo`:
 por tipo (IA, personas, plantillas, llamadas con IA) en barras apiladas y en
 porcentaje, por canal, y el coste en € del periodo. Las claves que no lleguen
 no se pintan.
+
+## 19.0.0.25.3: el cuadro de escribir volvía como «$0»
+
+En 19.0.0.23.0 el `$0` del replace del Composer quedó con saltos de línea y
+otro elemento al lado. Odoo lo busca con `.//*[text()='$0']`: así no lo
+encuentra, pinta «$0» literal y el cuadro de escribir desaparece de TODAS las
+conversaciones. Va solo en su elemento (`<t>$0</t>`) y `tools/comprobar.sh`
+lo comprueba («$0 en las plantillas»). Además, «La atiende» enseña el nombre
+del usuario y no su correo, y si el portal manda algo que no es un correo
+(un id, con el saludo automático del móvil) dice «otra persona».
