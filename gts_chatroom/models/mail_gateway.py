@@ -64,7 +64,11 @@ def _texto_saldo(env, cuenta):
 class MailGateway(models.Model):
     # Actividades en el canal: el aviso de «reconectar» va al responsable.
     # Sin `_name`: el primero de la lista es el modelo que se extiende.
-    _inherit = ["mail.gateway", "mail.activity.mixin"]
+    # mail.thread hace falta para las actividades de «Reconectar»: al crear
+    # una con responsable, mail.activity llama a `message_subscribe` del
+    # registro, y al cerrarla `action_feedback` publica en su historial. Sin
+    # él, el primer `reconectar: true` del portal rompía el webhook.
+    _inherit = ["mail.gateway", "mail.thread", "mail.activity.mixin"]
 
     gateway_type = fields.Selection(
         selection_add=[("alma", "Alma (portal)")], ondelete={"alma": "cascade"}

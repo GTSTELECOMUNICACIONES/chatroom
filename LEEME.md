@@ -422,3 +422,11 @@ resolverlo y Odoo conserva lo que tenía. Un `null` por error del portal le
 quitó a David una conversación viva y la mandó a «sin atender». Si la
 conversación deja de estar en manos de una persona (IA, resuelta), el dueño
 se borra aunque no venga la clave.
+
+## 19.0.0.25.5: «Reconectar» rompía el webhook
+
+`mail.gateway` llevaba `mail.activity.mixin` sin `mail.thread`. Al crear la
+actividad «Reconectar X» con responsable, `mail.activity` llama a
+`message_subscribe` del registro (y al cerrarla `action_feedback` publica en
+él): AttributeError dentro del webhook la primera vez que el portal mandara
+`reconectar: true`. Ahora hereda también `mail.thread`. Lo vio el port a la 18.
