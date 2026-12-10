@@ -28,6 +28,17 @@ CAMPOS_CUENTA = (
 )
 
 
+def _numeros(valor):
+    """Un desglose {clave: número} del portal, sin lo que no sea número."""
+    if not isinstance(valor, dict):
+        return {}
+    return {
+        str(clave): numero
+        for clave, numero in valor.items()
+        if isinstance(numero, int | float)
+    }
+
+
 def _texto_saldo(env, cuenta):
     """«Disponible 0: plan 0 + bono 1 − consumido 2.987». Vacío si el portal
     no lo sabe: un saldo desconocido no se pinta como cero."""
@@ -288,8 +299,21 @@ class MailGateway(models.Model):
                 datos.get("filas"), list
             ):
                 return False
+            # Los desgloses (por_tipo: ia/humano/plantilla/voz; por_canal) y el
+            # importe en € solo si el portal los manda (David, 10-12-2026: la
+            # IA por un lado y las personas por otro, también para finanzas).
             resultado[agrupar] = [
-                {"fecha": fila.get("fecha"), "creditos": fila.get("creditos") or 0}
+                {
+                    "fecha": fila.get("fecha"),
+                    "creditos": fila.get("creditos") or 0,
+                    "por_tipo": _numeros(fila.get("por_tipo")),
+                    "por_canal": _numeros(fila.get("por_canal")),
+                    "importe": (
+                        fila.get("importe")
+                        if isinstance(fila.get("importe"), int | float)
+                        else None
+                    ),
+                }
                 for fila in datos["filas"]
                 if isinstance(fila, dict)
             ]

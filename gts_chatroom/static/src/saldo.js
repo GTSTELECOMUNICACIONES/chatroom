@@ -10,6 +10,16 @@ import { useService } from "@web/core/utils/hooks";
  * desglosado, el código de recarga, «Recargar» (copia el código y abre la
  * tienda) y el consumo por día y por mes en barras.
  */
+const NOMBRES = {
+    ia: _t("Atendido por la IA"),
+    humano: _t("Atendido por personas"),
+    plantilla: _t("Plantillas y comunicados"),
+    voz: _t("Llamadas con IA"),
+    whatsapp: "WhatsApp",
+    instagram: "Instagram",
+    messenger: "Messenger",
+};
+
 export class GtsChatroomSaldo extends Component {
     static template = "gts_chatroom.Saldo";
     static props = ["*"];
@@ -69,6 +79,44 @@ export class GtsChatroomSaldo extends Component {
 
     get total() {
         return this.filas.reduce((suma, f) => suma + f.creditos, 0);
+    }
+
+    /** Totales del periodo a la vista por tipo (IA, personas…) y por canal,
+     * solo con las claves que mande el portal. */
+    desglose(campo) {
+        const suma = {};
+        for (const fila of this.filas) {
+            for (const [clave, valor] of Object.entries(fila[campo] || {})) {
+                suma[clave] = (suma[clave] || 0) + valor;
+            }
+        }
+        return Object.entries(suma)
+            .filter(([, valor]) => valor)
+            .sort((a, b) => b[1] - a[1])
+            .map(([clave, valor]) => ({
+                clave,
+                nombre: NOMBRES[clave] || clave,
+                valor,
+                parte: this.total ? Math.round((valor / this.total) * 100) : 0,
+            }));
+    }
+
+    get importe() {
+        const importes = this.filas.map((f) => f.importe).filter((i) => typeof i === "number");
+        return importes.length ? importes.reduce((a, b) => a + b, 0) : null;
+    }
+
+    /** Barra apilada: un trozo por tipo si el portal lo desglosa. */
+    trozos(fila) {
+        const tipos = Object.entries(fila.por_tipo || {}).filter(([, v]) => v);
+        if (!tipos.length) {
+            return [{ clave: "total", estilo: "height: 100%" }];
+        }
+        const total = tipos.reduce((a, [, v]) => a + v, 0) || 1;
+        return tipos.map(([clave, valor]) => ({
+            clave,
+            estilo: `height: ${(valor / total) * 100}%`,
+        }));
     }
 
     altura(fila) {
