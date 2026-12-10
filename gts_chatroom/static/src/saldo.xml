@@ -58,10 +58,30 @@
                                 </div>
                                 <div class="o-gts-Saldo-barras d-flex align-items-end gap-1">
                                     <div t-foreach="filas" t-as="f" t-key="f.fecha" class="o-gts-Saldo-barra flex-fill d-flex flex-column align-items-center" t-att-title="etiqueta(f.fecha) + ': ' + numero(f.creditos) + ' créditos'">
-                                        <div class="o-gts-Saldo-relleno w-100 rounded-top" t-att-style="altura(f)"/>
+                                        <div class="o-gts-Saldo-relleno w-100 rounded-top d-flex flex-column-reverse overflow-hidden" t-att-style="altura(f)">
+                                            <div t-foreach="trozos(f)" t-as="t" t-key="t.clave" t-att-class="'o-gts-Saldo-tipo-' + t.clave" t-att-style="t.estilo"/>
+                                        </div>
                                         <div class="o-gts-Saldo-fecha" t-esc="etiqueta(f.fecha)"/>
                                     </div>
                                 </div>
+                                <div class="row g-3 mt-1" t-if="desglose('por_tipo').length or desglose('por_canal').length">
+                                    <div class="col-md-6" t-if="desglose('por_tipo').length">
+                                        <div class="fw-bold mb-1">En qué se ha gastado</div>
+                                        <div t-foreach="desglose('por_tipo')" t-as="x" t-key="x.clave" class="d-flex align-items-center gap-2 small mb-1">
+                                            <span t-att-class="'o-gts-Saldo-punto o-gts-Saldo-tipo-' + x.clave"/>
+                                            <span class="flex-grow-1" t-esc="x.nombre"/>
+                                            <b t-esc="numero(x.valor)"/><span class="text-muted" style="width: 3rem; text-align: right"><t t-esc="x.parte"/> %</span>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6" t-if="desglose('por_canal').length">
+                                        <div class="fw-bold mb-1">Por canal</div>
+                                        <div t-foreach="desglose('por_canal')" t-as="x" t-key="x.clave" class="d-flex align-items-center gap-2 small mb-1">
+                                            <span class="flex-grow-1" t-esc="x.nombre"/>
+                                            <b t-esc="numero(x.valor)"/><span class="text-muted" style="width: 3rem; text-align: right"><t t-esc="x.parte"/> %</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div t-if="importe !== null" class="small mt-2">Coste del periodo: <b t-esc="importe.toLocaleString('es-ES', {style: 'currency', currency: 'EUR'})"/></div>
                                 <t t-if="d.consumo.recargas and d.consumo.recargas.length">
                                     <div class="fw-bold mt-3 mb-1">Recargas</div>
                                     <table class="table table-sm small mb-0"><tbody>

@@ -368,3 +368,8 @@ no, de Ajustes › ChatRoom › Tienda para recargar.
 
 No va en la barra de arriba de Odoo (systray) a propósito: un fallo ahí deja el
 backend entero en blanco, y ya pasó.
+
+En 19.0.0.25.1, el consumo desglosado si el portal lo manda en `/consumo`:
+por tipo (IA, personas, plantillas, llamadas con IA) en barras apiladas y en
+porcentaje, por canal, y el coste en € del periodo. Las claves que no lleguen
+no se pintan.

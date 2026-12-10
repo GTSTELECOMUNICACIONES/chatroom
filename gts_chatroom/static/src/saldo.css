@@ -12,7 +12,6 @@
     min-width: 0;
 }
 .o-gts-Saldo-relleno {
-    background: var(--bs-primary, #714b67);
     min-height: 2px;
     opacity: 0.85;
 }
@@ -25,4 +24,23 @@
     white-space: nowrap;
     overflow: hidden;
     max-width: 100%;
+}
+.o-gts-Saldo-tipo-total,
+.o-gts-Saldo-tipo-ia {
+    background: #714b67;
+}
+.o-gts-Saldo-tipo-humano {
+    background: #017e84;
+}
+.o-gts-Saldo-tipo-plantilla {
+    background: #e9a03b;
+}
+.o-gts-Saldo-tipo-voz {
+    background: #5b8def;
+}
+.o-gts-Saldo-punto {
+    display: inline-block;
+    width: 0.7rem;
+    height: 0.7rem;
+    border-radius: 50%;
 }
