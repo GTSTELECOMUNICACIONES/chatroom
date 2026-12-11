@@ -242,10 +242,15 @@ class GtsChatroomNueva(models.TransientModel):
                 if variable.formato == "nombre_pila":
                     valor = solo_nombre_de_pila(registro, variable.campo, valor)
             elif variable and variable.origen == "usuario":
-                # El nombre de quien está enviando, no el de la ficha.
-                valor = self.env.user.name or ""
+                # Quien está enviando: el nombre de su ficha de EMPLEADO si
+                # la tiene (David, 11-12-2026), si no el de su usuario.
+                usuario = self.env.user
+                empleado = (
+                    usuario.employee_id if "employee_id" in usuario._fields else False
+                )
+                valor = (empleado and empleado.name) or usuario.name or ""
                 if variable.formato == "nombre_pila":
-                    valor = solo_nombre_de_pila(self.env.user, "name", valor)
+                    valor = solo_nombre_de_pila(usuario, "name", valor)
             elif variable:
                 valor = variable.por_defecto or ""
             comandos.append((0, 0, {"posicion": n, "valor": valor}))
