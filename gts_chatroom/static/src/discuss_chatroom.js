@@ -194,6 +194,8 @@ patch(Thread.prototype, {
         this.gts_corte_explicacion = fields.Attr(false);
         this.gts_codigo_recarga = fields.Attr(false);
         this.gts_saldo_texto = fields.Attr(false);
+        this.gts_puede_vincular = fields.Attr(false);
+        this.gts_vinculos = fields.Attr([]);
     },
     _computeDiscussAppCategory() {
         if (this.channel_type === "gateway" && this.gts_cola) {
@@ -660,7 +662,40 @@ threadActionsRegistry
         name: _t("Dar por resuelta"),
         open: ({ owner, thread }) => cambiarRelevo(owner, thread, "action_alma_resolver"),
         sequence: 7,
+    })
+    // VINCULAR A UN TICKET O A UNA TAREA (David, 11-12-2026): lo hablado se
+    // copia a esa ficha y las horas se imputan allí. El asistente lo trae el
+    // módulo puente; sin ninguno instalado, el botón no sale.
+    .add("gts-vincular", {
+        condition: ({ owner, thread }) =>
+            esDelPortal(owner, thread) && Boolean(thread.gts_puede_vincular),
+        icon: "fa fa-fw fa-link",
+        iconLarge: "fa fa-fw fa-lg fa-link",
+        name: ({ thread }) =>
+            thread.gts_vinculos?.length
+                ? _t("Vinculada a: %s (cambiar)", thread.gts_vinculos.map((v) => v.nombre).join(", "))
+                : _t("Vincular a un ticket o a una tarea"),
+        open: ({ owner, thread }) => abrirAccion(owner, thread, "action_gts_vincular"),
+        sequence: 10,
+    })
+    .add("gts-imputar", {
+        condition: ({ owner, thread }) =>
+            esDelPortal(owner, thread) &&
+            Boolean(thread.gts_puede_vincular) &&
+            Boolean(thread.gts_vinculos?.length),
+        icon: "fa fa-fw fa-clock-o",
+        iconLarge: "fa fa-fw fa-lg fa-clock-o",
+        name: _t("Imputar horas"),
+        open: ({ owner, thread }) => abrirAccion(owner, thread, "action_gts_imputar"),
+        sequence: 11,
     });
+
+async function abrirAccion(owner, thread, metodo) {
+    const accion = await owner.env.services.orm.call("discuss.channel", metodo, [[thread.id]]);
+    if (accion) {
+        await owner.env.services.action.doAction(accion);
+    }
+}
 
 // ---------------------------------------------------------------------
 // SIN ATENDER NO SE ESCRIBE (David, 04-12-2026): contestó a una clienta

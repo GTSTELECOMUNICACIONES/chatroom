@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<odoo>
+    <record id="helpdesk_ticket_view_form_gts_chatroom" model="ir.ui.view">
+        <field name="name">helpdesk.ticket.form (gts_chatroom_helpdesk)</field>
+        <field name="model">helpdesk.ticket</field>
+        <field name="inherit_id" ref="helpdesk.helpdesk_ticket_view_form" />
+        <field name="arch" type="xml">
+            <div name="button_box" position="inside">
+                <button
+                    name="action_gts_conversaciones"
+                    type="object"
+                    class="oe_stat_button"
+                    icon="fa-comments"
+                    invisible="not gts_conversaciones"
+                >
+                    <field name="gts_conversaciones" widget="statinfo" string="WhatsApp" />
+                </button>
+            </div>
+        </field>
+    </record>
+</odoo>

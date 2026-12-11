@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<odoo>
+    <record id="gts_chatroom_imputar_form" model="ir.ui.view">
+        <field name="name">gts.chatroom.imputar.form</field>
+        <field name="model">gts.chatroom.imputar</field>
+        <field name="arch" type="xml">
+            <form>
+                <p class="text-muted">
+                    Apunta el tiempo que dedicaste de verdad. Lo que no fue
+                    trabajo (esperar a que conteste, una charla al final) no va.
+                </p>
+                <group name="parte">
+                    <field name="canal_id" invisible="1" />
+                    <field name="vinculo_ids" invisible="1" />
+                    <field
+                        name="vinculo_id"
+                        options="{'no_create': True, 'no_open': True}"
+                    />
+                    <field name="horas" widget="float_time" />
+                    <field name="fecha" />
+                    <field name="descripcion" />
+                </group>
+                <div class="alert alert-light border small" role="note">
+                    <field name="estimacion" nolabel="1" />
+                    <field name="minutos_estimados" invisible="1" />
+                    <button
+                        name="action_usar_estimacion"
+                        type="object"
+                        string="Usar la estimación"
+                        class="btn-link p-0 ms-1"
+                        invisible="not minutos_estimados"
+                    />
+                </div>
+                <footer>
+                    <button
+                        name="action_imputar"
+                        type="object"
+                        string="Imputar"
+                        class="btn-primary"
+                    />
+                    <button string="No imputar" special="cancel" class="btn-secondary" />
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>

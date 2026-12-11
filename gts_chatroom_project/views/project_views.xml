@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<odoo>
+    <record id="view_task_form2_gts_chatroom" model="ir.ui.view">
+        <field name="name">project.task.form (gts_chatroom_project)</field>
+        <field name="model">project.task</field>
+        <field name="inherit_id" ref="project.view_task_form2" />
+        <field name="arch" type="xml">
+            <div name="button_box" position="inside">
+                <button
+                    name="action_gts_conversaciones"
+                    type="object"
+                    class="oe_stat_button"
+                    icon="fa-comments"
+                    invisible="not gts_conversaciones"
+                >
+                    <field name="gts_conversaciones" widget="statinfo" string="WhatsApp" />
+                </button>
+            </div>
+        </field>
+    </record>
+
+    <record id="edit_project_gts_chatroom" model="ir.ui.view">
+        <field name="name">project.project.form (gts_chatroom_project)</field>
+        <field name="model">project.project</field>
+        <field name="inherit_id" ref="project.edit_project" />
+        <field name="arch" type="xml">
+            <div name="button_box" position="inside">
+                <button
+                    name="action_gts_conversaciones"
+                    type="object"
+                    class="oe_stat_button"
+                    icon="fa-comments"
+                    invisible="not gts_conversaciones"
+                >
+                    <field name="gts_conversaciones" widget="statinfo" string="WhatsApp" />
+                </button>
+            </div>
+        </field>
+    </record>
+</odoo>
