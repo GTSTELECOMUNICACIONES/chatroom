@@ -20,7 +20,7 @@
                         <div class="card-body">
                             <div class="small text-muted" t-esc="c.nombre"/>
                             <div class="o-gts-Saldo-cifra" t-att-class="c.cortada ? 'text-danger' : 'text-success'">
-                                <t t-esc="numero(c.saldo_disponible)"/> <small class="fs-5">créditos</small>
+                                <t t-esc="numero(c.saldo_mostrar)"/> <small class="fs-5">créditos</small>
                             </div>
                             <div t-if="c.cortada" class="fw-bold text-danger mb-2"><i class="fa fa-exclamation-triangle me-1" role="presentation"/><t t-esc="c.titulo or 'Sin saldo: no se puede enviar'"/></div>
                             <div t-else="" class="fw-bold text-success mb-2"><i class="fa fa-check-circle me-1" role="presentation"/>Activa</div>
@@ -28,7 +28,7 @@
                                 <tr><td>Incluidos en el plan</td><td class="text-end" t-esc="numero(c.saldo_plan)"/></tr>
                                 <tr><td>Bonos comprados</td><td class="text-end" t-esc="numero(c.saldo_bono)"/></tr>
                                 <tr><td>Gastado este periodo</td><td class="text-end">− <t t-esc="numero(c.consumido_periodo)"/></td></tr>
-                                <tr class="fw-bold"><td>Disponible</td><td class="text-end" t-esc="numero(c.saldo_disponible)"/></tr>
+                                <tr class="fw-bold"><td>Disponible</td><td class="text-end" t-esc="numero(c.saldo_mostrar)"/></tr>
                             </tbody></table>
                             <div t-if="c.codigo_recarga" class="mb-3">
                                 <div class="small text-muted">Tu código de recarga</div>

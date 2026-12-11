@@ -2,6 +2,8 @@ import logging
 
 from odoo import models
 
+from .mail_gateway import saldo_a_ensenar
+
 _logger = logging.getLogger(__name__)
 
 MENU_ESPERANDO = "gts_chatroom.menu_chatroom_esperando"
@@ -99,8 +101,8 @@ class IrUiMenu(models.Model):
         # El color lo pone saldo.css por el `data-menu-xmlid` que pinta la
         # barra: para el rojo se cambia el xmlid SOLO en este diccionario,
         # sin JS en la barra (un fallo ahí deja el backend en blanco).
-        disponible = cuenta.get("saldo_disponible")
-        conocido = isinstance(disponible, int | float)
+        disponible = saldo_a_ensenar(cuenta)
+        conocido = disponible is not None
         if not (cortada or conocido):
             return
         cifra = f"{int(disponible):,}".replace(",", ".") if conocido else "0"

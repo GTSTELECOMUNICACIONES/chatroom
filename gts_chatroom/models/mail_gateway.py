@@ -22,6 +22,11 @@ CAMPOS_CUENTA = (
     "saldo_plan",
     "consumido_periodo",
     "saldo_disponible",
+    # EL SALDO DE VERDAD, NEGATIVO SI SE PASÓ (Carlos, 11-12-2026). El
+    # portal deja `saldo_disponible` en 0 para su corte, pero un 0 no dice
+    # cuánto recargar: GTS Racing recargó 10 estando a −79 y siguió cortada
+    # sin saber por qué. Lo que se ENSEÑA es este.
+    "saldo_real",
     "codigo_recarga",
     "url_recarga",
     "calculado_en",
@@ -39,12 +44,20 @@ def _numeros(valor):
     }
 
 
+def saldo_a_ensenar(cuenta):
+    """El saldo que ve la persona: el real (puede ser negativo) si el portal
+    lo manda; si no, el disponible de siempre. None si no se sabe."""
+    for clave in ("saldo_real", "saldo_disponible"):
+        if isinstance(cuenta.get(clave), int | float):
+            return cuenta[clave]
+    return None
+
+
 def _texto_saldo(env, cuenta):
     """«Disponible 0: plan 0 + bono 1 − consumido 2.987». Vacío si el portal
     no lo sabe: un saldo desconocido no se pinta como cero."""
-    numeros = [
-        cuenta.get(c)
-        for c in ("saldo_disponible", "saldo_plan", "saldo_bono", "consumido_periodo")
+    numeros = [saldo_a_ensenar(cuenta)] + [
+        cuenta.get(c) for c in ("saldo_plan", "saldo_bono", "consumido_periodo")
     ]
     if any(not isinstance(n, int | float) for n in numeros):
         return ""
@@ -277,6 +290,7 @@ class MailGateway(models.Model):
                     "explicacion": corte.get("explicacion") or False,
                     "error": error,
                     **{clave: cuenta.get(clave) for clave in CAMPOS_CUENTA},
+                    "saldo_mostrar": saldo_a_ensenar(cuenta),
                 }
             )
             if consumo is False:

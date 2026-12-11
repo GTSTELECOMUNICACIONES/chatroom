@@ -55,6 +55,11 @@ cuadro de escribir, y lleva **Recargar** (copia el código y abre la tienda,
 `mail.gateway.gts_url_recarga`) además de «Ya he recargado, comprobar».
 Pendiente de decidir: si recarga cualquier operador o solo el administrador.
 
+**0.28.3:** se enseña `saldo_real` del portal (puede ser negativo) en la barra,
+el cartel y la pantalla Saldo; `saldo_disponible` (0 como mínimo) es solo lo
+que mira el corte. GTS Racing iba a −79 y su barra decía 0: recargó 10 y
+siguió cortada sin saber por qué.
+
 ## Notas internas (19.0.0.22.0)
 
 En una conversación del ChatRoom, un mensaje que empieza por **`/nota`** es una
