@@ -79,6 +79,13 @@
         sequence="10"
     />
     <menuitem
+        id="menu_chatroom_comunicados_serie"
+        name="Que se repiten"
+        parent="menu_chatroom_comunicados_raiz"
+        action="gts_chatroom_comunicado_serie_action"
+        sequence="15"
+    />
+    <menuitem
         id="menu_chatroom_listas"
         name="Listas de difusión"
         parent="menu_chatroom_comunicados_raiz"

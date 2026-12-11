@@ -238,7 +238,7 @@ class GtsChatroomNueva(models.TransientModel):
             variable = por_posicion.get(n)
             valor = ""
             if variable and variable.origen == "campo" and registro:
-                valor = valor_de_campo(registro, variable.campo)
+                valor = valor_de_campo(registro, variable.campo, variable.formato)
                 if variable.formato == "nombre_pila":
                     valor = solo_nombre_de_pila(registro, variable.campo, valor)
             elif variable and variable.origen == "usuario":

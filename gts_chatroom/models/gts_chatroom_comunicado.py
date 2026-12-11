@@ -18,14 +18,23 @@ boton deja el comunicado en «Enviando» y el POST sale una vez, guardado ya.
 El seguimiento de cada destinatario son los acuses de siempre, casados por el
 `mensaje_id` que devuelve el lote. No hay un contador aparte en el portal: dos
 sitios que cuentan lo mismo acaban diciendo cosas distintas.
+
+PROGRAMADOS (David, 11-12-2026, 0.28.0): un comunicado puede quedarse en
+«Programado» con su día y hora, y lo manda el cron
+`_gts_enviar_programados` por el MISMO camino que el botón: `_lanzar_envio`
+lo deja en «Enviando», el cron hace commit y el POST sale en el postcommit,
+una vez y ya guardado. Las ediciones de un comunicado que se repite
+(gts_chatroom_comunicado_serie.py) son comunicados programados normales.
 """
 
 import logging
 import re
+from datetime import timedelta
 
 from odoo import api, fields, models
 from odoo.exceptions import UserError
 
+from .fechas import fecha_en_espanol, zona_horaria
 from .gts_chatroom_plantilla import CATEGORIAS
 from .mail_gateway_alma import _digitos
 
@@ -35,6 +44,62 @@ _logger = logging.getLogger(__name__)
 POR_LOTE = 300
 # El lote valida cientos de contactos antes de contestar: mas que un mensaje.
 TIMEOUT_LOTE = 60
+# UN PROGRAMADO NO SALE CON RETRASO (11-12-2026). Si Odoo estuvo parado y el
+# cron lo ve mucho después de su hora, «las plazas del martes están
+# reservadas» el miércoles hace más daño que no mandarlo: se queda en «No
+# salió» con el motivo, y una persona decide.
+RETRASO_MAXIMO = timedelta(hours=2)
+# Lo que, cambiado a mano, hace que una edición de una serie sea «suya» y la
+# serie ya no la rehaga (ver gts_chatroom_comunicado_serie.py).
+CAMPOS_DE_LA_EDICION = {
+    "name",
+    "plantilla_id",
+    "dato_ids",
+    "lista_ids",
+    "partner_ids",
+    "programado_para",
+    "gateway_id",
+}
+
+
+def comprobar_datos(env, plantilla, valores):
+    """Lo que Meta acepta en los datos de una plantilla: todos rellenos, en
+    una línea, sin tabuladores ni más de cuatro espacios seguidos. Lo usan
+    el comunicado y el que se repite, al guardar y antes de enviar."""
+    total = plantilla.variables_cuerpo or 0
+    if len(valores) != total or not all(valores):
+        raise UserError(
+            env._(
+                "La plantilla %(p)s necesita %(n)s datos y falta alguno por "
+                "rellenar.",
+                p=plantilla.name,
+                n=total,
+            )
+        )
+    for valor in valores:
+        # Meta rechaza un dato con tabuladores o con mas de 4 espacios
+        # seguidos, igual que con saltos de linea.
+        if "\t" in valor or "\n" in valor or re.search(r" {5,}", valor):
+            raise UserError(
+                env._(
+                    "El dato «%s» lleva saltos de línea, tabuladores o más de "
+                    "cuatro espacios seguidos: WhatsApp no lo acepta.",
+                    valor,
+                )
+            )
+
+
+def comandos_de_datos(datos, plantilla):
+    """Los comandos para dejar una casilla por dato de la plantilla,
+    guardando lo ya escrito en la misma posición. `datos` son las casillas
+    que hay (de un comunicado o de uno que se repite)."""
+    escritos = {d.posicion: d.valor for d in datos}
+    comandos = [(5, 0, 0)]
+    for posicion in range(1, (plantilla.variables_cuerpo or 0) + 1):
+        comandos.append(
+            (0, 0, {"posicion": posicion, "valor": escritos.get(posicion) or ""})
+        )
+    return comandos
 
 
 def _recorte(texto, largo, final=False):
@@ -159,6 +224,7 @@ class GtsChatroomComunicado(models.Model):
     state = fields.Selection(
         [
             ("borrador", "Borrador"),
+            ("programado", "Programado"),
             ("enviando", "Enviando"),
             ("enviado", "Enviado"),
             ("error", "No salió"),
@@ -170,6 +236,37 @@ class GtsChatroomComunicado(models.Model):
         copy=False,
     )
     error = fields.Text("Por qué no salió", copy=False)
+    # PROGRAMAR (David, 11-12-2026). En la pantalla sale en la hora del
+    # usuario, como cualquier Datetime de Odoo; en la base, en UTC.
+    programado_para = fields.Datetime(
+        "Se envía el",
+        copy=False,
+        tracking=True,
+        help="Día y hora a los que sale solo. Hasta entonces se puede cambiar "
+        "todo; «Quitar de la programación» lo devuelve a borrador.",
+    )
+    programado_por_id = fields.Many2one(
+        "res.users", "Programado por", copy=False, readonly=True
+    )
+    # Las ediciones de un comunicado que se repite. `edicion_dia` es el día
+    # (local) que le tocaba en la serie: aunque se cambie su hora o se quite
+    # de la programación, ese día ya está cubierto y la serie no lo rehace.
+    serie_id = fields.Many2one(
+        "gts.chatroom.comunicado.serie",
+        "Se repite con",
+        copy=False,
+        readonly=True,
+        ondelete="set null",
+        index=True,
+    )
+    edicion_dia = fields.Date("Edición del día", copy=False, readonly=True)
+    personalizada = fields.Boolean(
+        "Cambiada a mano",
+        copy=False,
+        readonly=True,
+        help="Se ha cambiado algo solo en este envío. Los cambios de la serie "
+        "ya no le llegan.",
+    )
     enviado_el = fields.Datetime("Enviado el", copy=False, readonly=True)
     enviado_por_id = fields.Many2one(
         "res.users", "Enviado por", copy=False, readonly=True
@@ -180,6 +277,21 @@ class GtsChatroomComunicado(models.Model):
     entregados = fields.Integer("Entregados", compute="_compute_cuentas")
     leidos = fields.Integer("Leídos", compute="_compute_cuentas")
     fallidos = fields.Integer("Fallidos", compute="_compute_cuentas")
+
+    # Una edición por día y serie: si el cron y una persona que guarda la
+    # serie generan a la vez, el segundo falla en vez de duplicar el envío.
+    _edicion_unica = models.UniqueIndex(
+        "(serie_id, edicion_dia) WHERE serie_id IS NOT NULL",
+        "Ese día ya tiene su envío en la serie.",
+    )
+
+    @api.constrains("state", "programado_para")
+    def _check_programado_para(self):
+        for comunicado in self:
+            if comunicado.state == "programado" and not comunicado.programado_para:
+                raise UserError(
+                    self.env._("Un comunicado programado necesita día y hora.")
+                )
 
     @api.depends("plantilla_id.categoria")
     def _compute_es_marketing(self):
@@ -193,13 +305,7 @@ class GtsChatroomComunicado(models.Model):
     def _datos_para(self, plantilla):
         """Los comandos para dejar una casilla por dato de la plantilla,
         guardando lo ya escrito en la misma posición."""
-        escritos = {d.posicion: d.valor for d in self.dato_ids}
-        comandos = [(5, 0, 0)]
-        for posicion in range(1, (plantilla.variables_cuerpo or 0) + 1):
-            comandos.append(
-                (0, 0, {"posicion": posicion, "valor": escritos.get(posicion) or ""})
-            )
-        return comandos
+        return comandos_de_datos(self.dato_ids, plantilla)
 
     @api.onchange("plantilla_id")
     def _onchange_plantilla_datos(self):
@@ -243,45 +349,53 @@ class GtsChatroomComunicado(models.Model):
         if "plantilla_id" in vals:
             self._ajustar_datos()
         if {"lista_ids", "partner_ids"} & set(vals):
-            self.filtered(lambda c: c.state == "borrador").accion_preparar()
+            self.filtered(
+                lambda c: c.state in ("borrador", "programado")
+            ).accion_preparar()
+        if CAMPOS_DE_LA_EDICION & set(vals):
+            programados = self.filtered(lambda c: c.state == "programado")
+            # Lo programado se comprueba AL GUARDAR, no a su hora: un dato
+            # vacío descubierto por el cron es un envío que no sale sin
+            # nadie delante.
+            for comunicado in programados:
+                comunicado._comprobar_parametros()
+                if (
+                    "programado_para" in vals
+                    and comunicado.programado_para <= fields.Datetime.now()
+                ):
+                    raise UserError(
+                        self.env._(
+                            "Esa hora ya ha pasado. Para mandarlo ya, pulsa "
+                            "«Enviar ahora»."
+                        )
+                    )
+            if "programado_para" in vals:
+                programados._despertar_cron()
+            if not self.env.context.get("gts_desde_serie"):
+                # Tocada a mano: la serie ya no la rehace ni la pisa.
+                self.filtered(
+                    lambda c: c.serie_id and not c.personalizada
+                ).personalizada = True
         return res
 
     def _ajustar_datos(self):
         """Por API o importación no hay onchange: las casillas se ajustan al
         guardar."""
-        for comunicado in self.filtered(lambda c: c.state == "borrador"):
+        for comunicado in self.filtered(
+            lambda c: c.state in ("borrador", "programado")
+        ):
             if len(comunicado.dato_ids) != (comunicado.variables or 0):
                 comunicado.dato_ids = comunicado._datos_para(comunicado.plantilla_id)
 
     def _comprobar_parametros(self):
         self.ensure_one()
-        valores = self._lista_parametros()
-        if len(valores) != self.variables or not all(valores):
-            raise UserError(
-                self.env._(
-                    "La plantilla %(p)s necesita %(n)s datos y falta alguno por "
-                    "rellenar.",
-                    p=self.plantilla_id.name,
-                    n=self.variables,
-                )
-            )
-        for valor in valores:
-            # Meta rechaza un dato con tabuladores o con mas de 4 espacios
-            # seguidos, igual que con saltos de linea.
-            if "\t" in valor or re.search(r" {5,}", valor):
-                raise UserError(
-                    self.env._(
-                        "El dato «%s» lleva tabuladores o más de cuatro espacios "
-                        "seguidos: WhatsApp no lo acepta.",
-                        valor,
-                    )
-                )
+        comprobar_datos(self.env, self.plantilla_id, self._lista_parametros())
 
     def accion_preparar(self):
         """Rehace la lista de destinatarios desde las listas y los contactos
         sueltos. Un mismo teléfono va una sola vez."""
         for comunicado in self:
-            if comunicado.state != "borrador":
+            if comunicado.state not in ("borrador", "programado"):
                 raise UserError(
                     self.env._("Un comunicado enviado ya no se prepara de nuevo.")
                 )
@@ -309,9 +423,19 @@ class GtsChatroomComunicado(models.Model):
     # ------------------------------------------------------------------
 
     def accion_enviar(self):
+        """El botón «Enviar» (y «Enviar ahora» de uno programado)."""
         self.ensure_one()
-        if self.state != "borrador":
+        if self.state not in ("borrador", "programado"):
             raise UserError(self.env._("Este comunicado ya se ha enviado."))
+        self._comprobar_antes_de_enviar()
+        self._lanzar_envio(self.env.uid)
+        return True
+
+    def _comprobar_antes_de_enviar(self):
+        """Todo lo que tiene que cumplirse para mandar, también lo que puede
+        haber cambiado desde que se programó (la plantilla, la pasarela,
+        quién está en las listas). Rehace los destinatarios."""
+        self.ensure_one()
         if not self.plantilla_id.se_puede_enviar:
             raise UserError(
                 self.plantilla_id.por_que_no
@@ -325,12 +449,17 @@ class GtsChatroomComunicado(models.Model):
         self.accion_preparar()
         if not self.destinatario_ids.filtered(lambda d: d.estado == "pendiente"):
             raise UserError(self.env._("Ningún destinatario tiene un teléfono válido."))
+
+    def _lanzar_envio(self, enviado_por):
+        """«Enviando» ahora y el POST después del commit. `enviado_por` es
+        quien pulsó, o quien lo programó si lo manda el cron."""
+        self.ensure_one()
         self.write(
             {
                 "state": "enviando",
                 "error": False,
                 "enviado_el": fields.Datetime.now(),
-                "enviado_por_id": self.env.uid,
+                "enviado_por_id": enviado_por,
             }
         )
         comunicado_id = self.id
@@ -342,8 +471,6 @@ class GtsChatroomComunicado(models.Model):
             with registro.cursor() as cr:
                 env = api.Environment(cr, uid, {})
                 env["gts.chatroom.comunicado"].browse(comunicado_id)._enviar_lotes()
-
-        return True
 
     def _enviar_lotes(self):
         """Ya guardado: un POST por cada 300. Si el primero se rechaza entero
@@ -414,6 +541,139 @@ class GtsChatroomComunicado(models.Model):
                         ),
                     }
                 )
+
+    # ------------------------------------------------------------------
+    # Programar (David, 11-12-2026)
+    # ------------------------------------------------------------------
+
+    def accion_programar(self):
+        """Lo deja en «Programado»: sale solo a su hora. Se comprueba todo
+        ahora, como si se fuera a enviar, para que el fallo lo vea quien
+        programa y no lo descubra el cron sin nadie delante."""
+        for comunicado in self:
+            if comunicado.state != "borrador":
+                raise UserError(
+                    self.env._("Solo se programa un comunicado en borrador.")
+                )
+            if not comunicado.programado_para:
+                raise UserError(
+                    self.env._("Pon antes el día y la hora en «Se envía el».")
+                )
+            if comunicado.programado_para <= fields.Datetime.now():
+                raise UserError(
+                    self.env._(
+                        "Esa hora ya ha pasado. Para mandarlo ya, pulsa «Enviar»."
+                    )
+                )
+            comunicado._comprobar_antes_de_enviar()
+            comunicado.write(
+                {
+                    "state": "programado",
+                    "error": False,
+                    "programado_por_id": self.env.uid,
+                }
+            )
+        self._despertar_cron()
+        return True
+
+    def accion_desprogramar(self):
+        """De vuelta a borrador: no sale. En una serie, ese día queda
+        cubierto y la serie no lo vuelve a crear (así se salta una semana)."""
+        for comunicado in self:
+            if comunicado.state != "programado":
+                raise UserError(self.env._("Este comunicado no está programado."))
+        self.write({"state": "borrador"})
+        self.filtered("serie_id").personalizada = True
+        return True
+
+    def _despertar_cron(self):
+        """El cron pasa cada 5 minutos como red; esto lo despierta a la hora
+        justa de cada uno."""
+        cron = self.env.ref(
+            "gts_chatroom.ir_cron_comunicados_programados", raise_if_not_found=False
+        )
+        horas = [c.programado_para for c in self if c.programado_para]
+        if cron and horas:
+            # sudo: un operador no puede escribir en ir.cron.trigger, y
+            # solo se pide que el cron pase a esas horas.
+            cron.sudo()._trigger(at=horas)
+
+    @api.model
+    def _gts_enviar_programados(self):
+        """El cron: prepara las próximas ediciones de lo que se repite y
+        manda lo programado que ya toca. Un commit por comunicado: así el
+        POST de cada uno sale en su postcommit, con su estado ya guardado,
+        y un fallo en uno no deshace los demás."""
+        if self.env["ir.config_parameter"].sudo().get_param("database.is_neutralized"):
+            # Una copia neutralizada (staging) no manda WhatsApps a clientes
+            # reales: comparte la clave del portal con producción.
+            return
+        self.env["gts.chatroom.comunicado.serie"]._generar_todas()
+        Cron = self.env["ir.cron"]
+        Cron._commit_progress()
+        ahora = fields.Datetime.now()
+        vencidos = self.search(
+            [
+                ("state", "=", "programado"),
+                ("programado_para", "<=", ahora),
+                "|",
+                ("serie_id", "=", False),
+                ("serie_id.state", "=", "activa"),
+            ],
+            order="programado_para, id",
+        )
+        for i, comunicado in enumerate(vencidos, start=1):
+            comunicado._enviar_programado(ahora)
+            if not Cron._commit_progress(1, remaining=len(vencidos) - i):
+                break  # se acabó el tiempo del cron: el resto, en la siguiente
+
+    def _enviar_programado(self, ahora):
+        self.ensure_one()
+        # Que nadie lo esté mandando a la vez («Enviar ahora» mientras pasa
+        # el cron): si la fila está cogida o ya no está programado, se deja.
+        self.flush_recordset(["state"])
+        self.env.cr.execute(
+            "SELECT id FROM gts_chatroom_comunicado "
+            "WHERE id = %s AND state = 'programado' FOR UPDATE SKIP LOCKED",
+            [self.id],
+        )
+        if not self.env.cr.fetchone():
+            return
+        self.invalidate_recordset()
+        if ahora - self.programado_para > RETRASO_MAXIMO:
+            self._no_salio(
+                self.env._(
+                    "Tenía que salir el %(hora)s y Odoo no pudo mandarlo a "
+                    "tiempo. Para no avisar tarde, no se ha mandado. Si todavía "
+                    "vale, vuelve a borrador y envíalo.",
+                    hora=fecha_en_espanol(
+                        self.env,
+                        self.programado_para,
+                        zona=zona_horaria(self.env, self.programado_por_id.tz),
+                    ),
+                )
+            )
+            return
+        try:
+            # Savepoint: si algo no cuadra, lo que haya rehecho la
+            # comprobación (los destinatarios) se deshace.
+            with self.env.cr.savepoint():
+                self._comprobar_antes_de_enviar()
+        except UserError as error:
+            self._no_salio(str(error))
+            return
+        self._lanzar_envio(self.programado_por_id.id or self.env.uid)
+
+    def _no_salio(self, motivo):
+        """Un programado que no sale se queda en «No salió» con el motivo, y
+        se avisa a quien lo programó: con el cron no hay nadie mirando."""
+        self.write({"state": "error", "error": motivo})
+        self.message_post(
+            body=self.env._("El comunicado programado no ha salido: %s", motivo),
+            message_type="comment",
+            subtype_xmlid="mail.mt_note",
+            partner_ids=self.programado_por_id.partner_id.ids,
+        )
 
     def accion_volver_a_borrador(self):
         """Solo un comunicado que no salió: el que salió ya lo tiene la gente."""
@@ -524,3 +784,18 @@ class GtsChatroomComunicadoDato(models.Model):
             dato.pista, dato.ejemplo = pista_y_ejemplo(
                 self.env, dato.comunicado_id.plantilla_id, dato.posicion
             )
+
+    def write(self, vals):
+        """Una casilla cambiada sin pasar por el comunicado (por API, por un
+        agente) cuenta igual: se comprueba si está programado y, en una
+        serie, el envío pasa a «Cambiado a mano»."""
+        res = super().write(vals)
+        if "valor" in vals:
+            comunicados = self.comunicado_id
+            for comunicado in comunicados.filtered(lambda c: c.state == "programado"):
+                comunicado._comprobar_parametros()
+            if not self.env.context.get("gts_desde_serie"):
+                comunicados.filtered(
+                    lambda c: c.serie_id and not c.personalizada
+                ).personalizada = True
+        return res

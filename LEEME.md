@@ -458,3 +458,43 @@ de la versión. El nombre del menú es traducible: `ir.ui.menu._gts_nombre_de_la
 lo escribe en todos los idiomas desde `data/rotulos_data.xml`, en cada
 actualización. El apartado «ChatRoom» del lateral de Conversaciones (canales
 que no son del portal) no cambia.
+
+## 19.0.0.28.0: comunicados programados y que se repiten
+
+David, 11-12-2026. Cuatro cosas, todas sobre los comunicados de siempre:
+
+- **Programar.** En un comunicado en borrador, «Se envía el» (día y hora, en
+  la hora del usuario) y **Programar**. Se comprueba todo en ese momento,
+  como al enviar. Sale solo a su hora: el cron «ChatRoom: mandar los
+  comunicados programados» (cada 5 minutos, y despertado a la hora justa con
+  `_trigger`) lo pasa por el MISMO camino que el botón: `_lanzar_envio` lo
+  deja en «Enviando», commit, y el POST sale en el `postcommit` (ver «El
+  bucle de eco»). Un commit por comunicado. Hasta su hora se puede cambiar
+  todo; «Enviar ahora» y «Quitar de la programación».
+  - **No sale con retraso**: si el cron lo ve más de 2 horas tarde (Odoo
+    parado), se queda en «No salió» y se avisa a quien lo programó. Un «las
+    plazas del martes están reservadas» el miércoles hace más daño.
+  - Si a su hora algo no cuadra (plantilla retirada, nadie con teléfono), lo
+    mismo: «No salió» con el motivo y aviso en el historial.
+  - **En una base neutralizada (`database.is_neutralized`) no manda nada**:
+    una staging copiada de producción comparte la clave del portal.
+- **Que se repiten** (Comunicados › Que se repiten): plantilla, datos,
+  listas, días de la semana, hora, zona horaria (la del usuario; si no,
+  Madrid), desde/hasta. **Activar**, **Pausar**, **Reanudar**.
+- **Tocar una sola semana.** Cada envío se crea por adelantado como un
+  comunicado normal «Programado» (los próximos N, 4 por defecto). Meta no
+  deja cambiar el texto fijo de una plantilla aprobada; solo los datos
+  {{n}}. Por eso lo de esa semana («¡y feliz Navidad!») se escribe en los
+  datos de ESE envío: queda «Cambiado a mano» y la serie ya no lo rehace ni
+  lo pisa. Los envíos sin tocar se rehacen al cambiar la serie. «Quitar de
+  la programación» salta una semana (el día queda cubierto: no se recrea).
+  Un envío por día y serie (índice único). En pausa, los sin tocar se
+  borran y los tocados esperan.
+- **Fechas en los datos.** «Cómo se pone» tiene dos formatos nuevos para un
+  campo de fecha: «Día y hora» (`sábado 13/12 a las 10:00`) y «Solo el día»
+  (`sábado 13/12`), en la zona del usuario (si no, la de la empresa; si no,
+  Madrid) y siempre en español (`models/fechas.py`). «Tal cual» no cambia:
+  un Datetime sigue saliendo en UTC crudo.
+
+Sin probar en un Odoo (no hay en la máquina donde se escribe): la
+instalación, las pantallas, el cron y `tests/test_programados.py`.
