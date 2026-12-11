@@ -1,5 +1,5 @@
 {
-    "name": "ChatRoom",
+    "name": "Alma ChatRoom",
     "summary": "WhatsApp atendido desde Odoo, a traves del portal de Alma",
     "description": """
 EL TRANSPORTE ENTRE ODOO Y EL PORTAL DE ALMA.
@@ -16,7 +16,7 @@ queda.
 La direccion del portal y las claves van en la ficha de la pasarela, nunca en
 el codigo: el repositorio es publico.
 """,
-    "version": "19.0.0.26.1",
+    "version": "19.0.0.26.2",
     "category": "Discuss",
     "author": "GTS Telecomunicaciones",
     "website": "https://github.com/GTSTELECOMUNICACIONES/chatroom",

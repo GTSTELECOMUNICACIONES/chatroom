@@ -13,6 +13,8 @@ MENU_VERSION = "gts_chatroom.menu_chatroom_version"
 # guardado en la última comprobación: aquí nunca se llama al portal.
 MENU_SALDO = "gts_chatroom.menu_chatroom_saldo"
 # No existe como registro: solo marca el menú para pintarlo en rojo.
+MENU_RAIZ = "gts_chatroom.menu_chatroom_root"
+NOMBRE_APP = "Alma ChatRoom"
 MENU_SALDO_AGOTADO = "gts_chatroom.menu_chatroom_saldo_agotado"
 
 
@@ -106,6 +108,19 @@ class IrUiMenu(models.Model):
         if cortada or disponible <= 0:
             menu["xmlid"] = MENU_SALDO_AGOTADO
 
+    def _gts_nombre_de_la_app(self):
+        """«Alma ChatRoom» en TODOS los idiomas (David, 11-12-2026). El
+        nombre del menú es traducible: al actualizar, Odoo solo reescribe el
+        en_US y una instancia en español seguiría con el viejo. Lo llama
+        data/rotulos_data.xml en cada actualización."""
+        raiz = self.env.ref(MENU_RAIZ, raise_if_not_found=False)
+        if not raiz:
+            return True
+        for idioma in {"en_US", *self.env["res.lang"].search([]).mapped("code")}:
+            if raiz.with_context(lang=idioma).name != NOMBRE_APP:
+                raiz.with_context(lang=idioma).name = NOMBRE_APP
+        return True
+
     def _gts_version_corta(self, version):
         """«19.0.0.11.7» → «0.11.7»."""
         return version.split(".", 2)[2] if version.count(".") >= 3 else version
@@ -123,7 +138,7 @@ class IrUiMenu(models.Model):
             "tag": "display_notification",
             "params": {
                 "title": self.env._(
-                    "ChatRoom v%s", self._gts_version_corta(version or "?")
+                    "Alma ChatRoom v%s", self._gts_version_corta(version or "?")
                 ),
                 "message": self.env._(
                     "Si vas a reportar un problema, indica esta versión y, si "

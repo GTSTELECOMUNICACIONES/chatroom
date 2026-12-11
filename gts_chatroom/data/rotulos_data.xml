@@ -4,4 +4,5 @@
          rótulo cambiado llegue también en español (ver
          discuss_channel._gts_rotulos_de_la_cola). -->
     <function model="discuss.channel" name="_gts_rotulos_de_la_cola" />
+    <function model="ir.ui.menu" name="_gts_nombre_de_la_app" />
 </odoo>

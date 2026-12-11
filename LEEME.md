@@ -416,3 +416,13 @@ dice solo «Saldo», sin color de alarma.
 David, 11-12-2026: como operador, lo suyo son «mis chats». Solo cambia el
 rótulo del apartado del lateral (y el de su bandeja archivada); la clave
 `gts_mias` y la regla son las mismas.
+
+## 19.0.0.26.2: la aplicación se llama «Alma ChatRoom»
+
+David, 11-12-2026: hay otro «ChatRoom» de otro partner de Odoo; con «Alma»
+delante no se confunden y el nombre queda nuestro al buscarlo. Cambia el
+nombre del módulo (Aplicaciones), el del menú raíz (icono y barra) y el aviso
+de la versión. El nombre del menú es traducible: `ir.ui.menu._gts_nombre_de_la_app`
+lo escribe en todos los idiomas desde `data/rotulos_data.xml`, en cada
+actualización. El apartado «ChatRoom» del lateral de Conversaciones (canales
+que no son del portal) no cambia.
