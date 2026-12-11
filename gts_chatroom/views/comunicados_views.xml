@@ -297,13 +297,15 @@
                 <field name="name" />
                 <field name="plantilla_id" />
                 <field name="lista_ids" widget="many2many_tags" />
+                <field name="programado_para" optional="show" />
+                <field name="serie_id" optional="hide" />
                 <field name="enviado_el" />
                 <field name="total" />
                 <field name="aceptados" />
                 <field name="rechazados" />
                 <field name="entregados" />
                 <field name="leidos" />
-                <field name="state" widget="badge" decoration-success="state == 'enviado'" decoration-info="state == 'enviando'" decoration-danger="state == 'error'" />
+                <field name="state" widget="badge" decoration-success="state == 'enviado'" decoration-info="state in ('enviando', 'programado')" decoration-danger="state == 'error'" />
             </list>
         </field>
     </record>
@@ -314,8 +316,12 @@
             <form>
                 <header>
                     <button name="accion_enviar" type="object" string="Enviar" class="btn-primary" invisible="state != 'borrador'" confirm="Se va a mandar el comunicado a todos los destinatarios. Cada mensaje se paga y no se puede retirar. ¿Enviar?" />
+                    <!-- Programar (David, 11-12-2026): sale solo a su hora. -->
+                    <button name="accion_programar" type="object" string="Programar" invisible="state != 'borrador'" confirm="El comunicado saldrá solo el día y a la hora de «Se envía el», a todos los destinatarios que haya entonces en las listas. Cada mensaje se paga. ¿Programar?" />
+                    <button name="accion_enviar" type="object" string="Enviar ahora" invisible="state != 'programado'" confirm="Se va a mandar ya, sin esperar a su hora, a todos los destinatarios. Cada mensaje se paga y no se puede retirar. ¿Enviar ahora?" />
+                    <button name="accion_desprogramar" type="object" string="Quitar de la programación" invisible="state != 'programado'" />
                     <button name="accion_volver_a_borrador" type="object" string="Volver a borrador" invisible="state != 'error'" />
-                    <field name="state" widget="statusbar" statusbar_visible="borrador,enviando,enviado" />
+                    <field name="state" widget="statusbar" statusbar_visible="borrador,programado,enviando,enviado" />
                 </header>
                 <sheet>
                     <div class="alert alert-danger" role="alert" invisible="state != 'error'">
@@ -324,6 +330,16 @@
                     <div class="alert alert-info" role="status" invisible="state != 'enviando'">
                         Enviándose. Recarga en unos segundos para ver cuántos ha aceptado el portal.
                     </div>
+                    <div class="alert alert-info" role="status" invisible="state != 'programado'">
+                        Programado: sale solo el <field name="programado_para" readonly="1" class="d-inline fw-bold" />, a quien esté entonces en las listas. Hasta esa hora puedes cambiarlo todo.
+                    </div>
+                    <!-- La frase que explica por qué lo personal va en los
+                         datos (David, 11-12-2026: restricción de Meta). -->
+                    <div class="alert alert-secondary" role="note" invisible="not serie_id">
+                        Es un envío de <field name="serie_id" readonly="1" class="d-inline fw-bold" />. Lo que cambies aquí vale solo para este envío; los demás no cambian. El texto fijo de la plantilla lo aprobó Meta y no se puede tocar: lo de esta semana (por ejemplo, felicitar las Navidades) se escribe en los datos.
+                        <span invisible="not personalizada"><br />Este envío está <b>cambiado a mano</b>: los cambios de la serie ya no le llegan.</span>
+                    </div>
+                    <field name="personalizada" invisible="1" />
                     <div class="alert alert-warning" role="status" invisible="not es_marketing or state != 'borrador'">
                         Es una plantilla de <b>marketing</b>: no les llegará a quienes se dieron de baja de publicidad. Lo comprueba el portal al enviar y salen como «Rechazado».
                     </div>
@@ -348,17 +364,18 @@
                             <field name="fallidos" widget="statinfo" string="Fallidos" />
                         </div>
                     </div>
-                    <h1><field name="name" placeholder="Clases de este fin de semana" readonly="state != 'borrador'" /></h1>
+                    <h1><field name="name" placeholder="Clases de este fin de semana" readonly="state not in ('borrador', 'programado')" /></h1>
                     <group name="principal_3">
                         <group name="que">
-                            <field name="plantilla_id" options="{'no_create': True}" readonly="state != 'borrador'" />
+                            <field name="plantilla_id" options="{'no_create': True}" readonly="state not in ('borrador', 'programado')" />
                             <field name="categoria_texto" invisible="not plantilla_id" />
                             <field name="variables" invisible="not plantilla_id" />
+                            <field name="programado_para" readonly="state not in ('borrador', 'programado')" required="state == 'programado'" invisible="state not in ('borrador', 'programado') and not programado_para" />
                         </group>
                         <group name="a_quien">
-                            <field name="lista_ids" widget="many2many_tags" options="{'no_create': True}" readonly="state != 'borrador'" />
-                            <field name="partner_ids" widget="many2many_tags" readonly="state != 'borrador'" />
-                            <field name="gateway_id" groups="base.group_system" readonly="state != 'borrador'" />
+                            <field name="lista_ids" widget="many2many_tags" options="{'no_create': True}" readonly="state not in ('borrador', 'programado')" />
+                            <field name="partner_ids" widget="many2many_tags" readonly="state not in ('borrador', 'programado')" />
+                            <field name="gateway_id" groups="base.group_system" readonly="state not in ('borrador', 'programado')" />
                             <field name="enviado_el" invisible="not enviado_el" />
                             <field name="enviado_por_id" invisible="not enviado_por_id" />
                         </group>
@@ -370,7 +387,7 @@
                         <div class="alert alert-info py-2 my-2" role="status" invisible="not ejemplo_texto">
                             Así se la enseñamos a Meta: <i><field name="ejemplo_texto" readonly="1" class="d-inline" /></i>
                         </div>
-                        <field name="dato_ids" readonly="state != 'borrador'">
+                        <field name="dato_ids" readonly="state not in ('borrador', 'programado')">
                             <list editable="bottom" create="0" delete="0">
                                 <field name="posicion" readonly="1" force_save="1" width="60px" />
                                 <field name="pista" readonly="1" />
@@ -408,6 +425,125 @@
         <field name="help" type="html">
             <p class="o_view_nocontent_smiling_face">Manda el primer comunicado.</p>
             <p>Elige una plantilla aprobada y una o varias listas. Antes de enviar ves el texto final y a quién le llega.</p>
+        </field>
+    </record>
+
+    <!-- ============ COMUNICADOS QUE SE REPITEN (David, 11-12-2026) ============ -->
+    <record id="gts_chatroom_comunicado_serie_list" model="ir.ui.view">
+        <field name="name">gts.chatroom.comunicado.serie.list</field>
+        <field name="model">gts.chatroom.comunicado.serie</field>
+        <field name="arch" type="xml">
+            <list decoration-muted="state != 'activa'">
+                <field name="name" />
+                <field name="plantilla_id" />
+                <field name="lista_ids" widget="many2many_tags" />
+                <field name="cuando_texto" />
+                <field name="proximo_envio" />
+                <field name="state" widget="badge" decoration-success="state == 'activa'" decoration-warning="state == 'pausada'" />
+            </list>
+        </field>
+    </record>
+    <record id="gts_chatroom_comunicado_serie_form" model="ir.ui.view">
+        <field name="name">gts.chatroom.comunicado.serie.form</field>
+        <field name="model">gts.chatroom.comunicado.serie</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="accion_activar" type="object" string="Activar" class="btn-primary" invisible="state != 'borrador'" confirm="A partir de ahora saldrá solo en los días y a la hora elegidos. Cada mensaje se paga. ¿Activar?" />
+                    <button name="accion_activar" type="object" string="Reanudar" class="btn-primary" invisible="state != 'pausada'" confirm="Vuelve a salir solo en los días y a la hora elegidos. Cada mensaje se paga. ¿Reanudar?" />
+                    <button name="accion_pausar" type="object" string="Pausar" invisible="state != 'activa'" />
+                    <field name="state" widget="statusbar" />
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="accion_ver_envios" type="object" class="oe_stat_button" icon="fa-calendar">
+                            <field name="ediciones" widget="statinfo" string="Envíos" />
+                        </button>
+                    </div>
+                    <!-- La frase de la restricción de Meta (David): lo que
+                         cambia de una semana a otra va en los datos. -->
+                    <div class="alert alert-info" role="note">
+                        Cada envío se prepara por adelantado como un comunicado normal, en «Programado». Para cambiar <b>una sola semana</b> (por ejemplo, felicitar las Navidades), abre ese envío y cambia <b>sus datos</b>: el texto fijo de la plantilla lo aprobó Meta y no se puede tocar al enviar. Los demás envíos no cambian.
+                    </div>
+                    <div class="alert alert-warning" role="status" invisible="state != 'pausada'">
+                        En pausa: no sale nada. Los envíos que cambiaste a mano esperan; al reanudar, salen si su hora no ha pasado.
+                    </div>
+                    <h1><field name="name" placeholder="Plazas reservadas para el fin de semana" /></h1>
+                    <group name="principal_3">
+                        <group name="que">
+                            <field name="plantilla_id" options="{'no_create': True}" />
+                            <field name="categoria_texto" invisible="not plantilla_id" />
+                            <field name="variables" invisible="not plantilla_id" />
+                            <field name="gateway_id" groups="base.group_system" />
+                        </group>
+                        <group name="a_quien">
+                            <field name="lista_ids" widget="many2many_tags" options="{'no_create': True}" />
+                            <field name="partner_ids" widget="many2many_tags" />
+                            <field name="proximo_envio" invisible="not proximo_envio" />
+                        </group>
+                    </group>
+                    <group name="cuando_3" string="Cuándo">
+                        <group name="dias">
+                            <field name="lunes" />
+                            <field name="martes" />
+                            <field name="miercoles" />
+                            <field name="jueves" />
+                            <field name="viernes" />
+                            <field name="sabado" />
+                            <field name="domingo" />
+                        </group>
+                        <group name="hora">
+                            <field name="hora" widget="float_time" />
+                            <field name="tz" />
+                            <field name="fecha_inicio" />
+                            <field name="fecha_fin" />
+                            <field name="por_delante" />
+                            <field name="cuando_texto" invisible="not cuando_texto" />
+                        </group>
+                    </group>
+                    <div invisible="not variables">
+                        <label for="dato_ids" string="Datos de la plantilla, para todos los envíos" class="fw-bold" />
+                        <div class="alert alert-info py-2 my-2" role="status" invisible="not ejemplo_texto">
+                            Así se la enseñamos a Meta: <i><field name="ejemplo_texto" readonly="1" class="d-inline" /></i>
+                        </div>
+                        <field name="dato_ids">
+                            <list editable="bottom" create="0" delete="0">
+                                <field name="posicion" readonly="1" force_save="1" width="60px" />
+                                <field name="pista" readonly="1" />
+                                <field name="ejemplo" readonly="1" optional="show" />
+                                <field name="valor" placeholder="Escribe aquí, en una sola línea" />
+                            </list>
+                        </field>
+                    </div>
+                    <notebook>
+                        <page name="previa" string="Así llegará">
+                            <field name="vista_previa" readonly="1" />
+                        </page>
+                        <page name="envios" string="Envíos">
+                            <field name="edicion_ids" readonly="1">
+                                <list decoration-muted="state == 'borrador'" decoration-danger="state == 'error'" decoration-success="state == 'enviado'">
+                                    <field name="programado_para" />
+                                    <field name="name" />
+                                    <field name="personalizada" />
+                                    <field name="total" />
+                                    <field name="entregados" />
+                                    <field name="state" widget="badge" />
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter />
+            </form>
+        </field>
+    </record>
+    <record id="gts_chatroom_comunicado_serie_action" model="ir.actions.act_window">
+        <field name="name">Comunicados que se repiten</field>
+        <field name="res_model">gts.chatroom.comunicado.serie</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Programa un comunicado que se repite.</p>
+            <p>Por ejemplo, todos los martes a las 17:00, a una lista, con la misma plantilla. Se puede pausar, y cada envío se puede cambiar por separado.</p>
         </field>
     </record>
 </odoo>

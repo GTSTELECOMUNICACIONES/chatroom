@@ -18,11 +18,12 @@ acaba con un dato, cada dato tiene ejemplo y los largos máximos.
 
 import re
 import unicodedata
-from datetime import timedelta
+from datetime import date, timedelta
 
 from odoo import api, fields, models
 from odoo.exceptions import UserError
 
+from .fechas import FORMATOS_FECHA, fecha_en_espanol
 from .mail_gateway_alma import _digitos
 
 DATO = re.compile(r"\{\{\s*(\d+)\s*\}\}")
@@ -79,15 +80,20 @@ def solo_nombre_de_pila(registro, ruta, texto):
     return texto.split(" ")[0]
 
 
-def valor_de_campo(registro, ruta):
+def valor_de_campo(registro, ruta, formato="tal_cual"):
     """El valor de `partner_id.name` en un registro, como texto. Un campo
-    que ya no existe da vacío, no un error al enviar."""
+    que ya no existe da vacío, no un error al enviar.
+
+    `formato` solo cambia algo con las fechas (`FORMATOS_FECHA`); los demás
+    formatos se aplican después, fuera, como antes de la 0.28.0."""
     valor = registro
     try:
         for trozo in (ruta or "").split("."):
             valor = valor[:1][trozo] if isinstance(valor, models.BaseModel) else ""
     except (KeyError, AttributeError):
         return ""
+    if formato in FORMATOS_FECHA and isinstance(valor, date):
+        return fecha_en_espanol(registro.env, valor, solo_dia=formato == "fecha")
     if isinstance(valor, models.BaseModel):
         return ", ".join(valor.mapped("display_name"))
     if valor is False or valor is None:
@@ -830,7 +836,14 @@ class GtsChatroomPlantillaVariable(models.Model):
     campo = fields.Char("Campo", help="Por ejemplo «name» o «partner_id.name».")
     por_defecto = fields.Char("Texto por defecto")
     formato = fields.Selection(
-        [("tal_cual", "Tal cual"), ("nombre_pila", "Solo el nombre de pila")],
+        [
+            ("tal_cual", "Tal cual"),
+            ("nombre_pila", "Solo el nombre de pila"),
+            # Para un campo de fecha (David, 11-12-2026), en la hora de quien
+            # la manda. Las dos al final: las de antes no cambian.
+            ("fecha_hora", "Día y hora: «sábado 13/12 a las 10:00»"),
+            ("fecha", "Solo el día: «sábado 13/12»"),
+        ],
         "Cómo se pone",
         default="tal_cual",
         required=True,

@@ -58,4 +58,19 @@
         <field name="interval_number">5</field>
         <field name="interval_type">minutes</field>
     </record>
+
+    <!-- COMUNICADOS PROGRAMADOS Y LOS QUE SE REPITEN (David, 11-12-2026).
+         Cada 5 minutos como red: al programar se le pide que pase a la hora
+         justa (`_trigger`). Prepara las próximas ediciones de lo que se
+         repite y manda lo que ya toca, cada uno en su commit y su POST en el
+         postcommit, como el botón «Enviar». En una base neutralizada no
+         manda nada. -->
+    <record id="ir_cron_comunicados_programados" model="ir.cron">
+        <field name="name">ChatRoom: mandar los comunicados programados</field>
+        <field name="model_id" ref="model_gts_chatroom_comunicado" />
+        <field name="state">code</field>
+        <field name="code">model._gts_enviar_programados()</field>
+        <field name="interval_number">5</field>
+        <field name="interval_type">minutes</field>
+    </record>
 </odoo>

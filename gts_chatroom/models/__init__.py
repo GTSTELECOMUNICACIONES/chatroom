@@ -8,6 +8,7 @@ from . import res_config_settings
 from . import gts_chatroom_plantilla
 from . import gts_chatroom_lista
 from . import gts_chatroom_comunicado
+from . import gts_chatroom_comunicado_serie
 from . import res_partner
 from . import gts_chatroom_canal
 from . import gts_chatroom_nueva

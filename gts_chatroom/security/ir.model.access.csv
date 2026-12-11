@@ -14,3 +14,6 @@ access_gts_chatroom_plantilla_variable_user,gts.chatroom.plantilla.variable usua
 access_gts_chatroom_plantilla_boton_user,gts.chatroom.plantilla.boton usuario,model_gts_chatroom_plantilla_boton,mail_gateway.gateway_user,1,1,1,1
 access_gts_chatroom_buzon_user,gts.chatroom.buzon usuario,model_gts_chatroom_buzon,mail_gateway.gateway_user,1,0,0,0
 access_gts_chatroom_buzon_admin,gts.chatroom.buzon admin,model_gts_chatroom_buzon,base.group_system,1,1,1,1
+access_gts_chatroom_comunicado_serie_user,gts.chatroom.comunicado.serie usuario,model_gts_chatroom_comunicado_serie,mail_gateway.gateway_user,1,1,1,0
+access_gts_chatroom_comunicado_serie_admin,gts.chatroom.comunicado.serie admin,model_gts_chatroom_comunicado_serie,base.group_system,1,1,1,1
+access_gts_chatroom_comunicado_serie_dato_user,gts.chatroom.comunicado.serie.dato usuario,model_gts_chatroom_comunicado_serie_dato,mail_gateway.gateway_user,1,1,1,1
