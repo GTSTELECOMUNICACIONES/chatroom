@@ -8,6 +8,20 @@
 .o_main_navbar [data-menu-xmlid="gts_chatroom.menu_chatroom_saldo_agotado"] {
     color: var(--bs-danger, #dc3545) !important;
     font-weight: 700;
+    /* SIN SALDO, PARPADEA (David, 11-12-2026): «llevo un buen rato y no me
+       he dado cuenta de que estaba sin saldo». En rojo fijo no se ve. */
+    animation: o-gts-saldo-parpadeo 1s steps(2, start) infinite;
+}
+@keyframes o-gts-saldo-parpadeo {
+    to {
+        visibility: hidden;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .o_main_navbar [data-menu-xmlid="gts_chatroom.menu_chatroom_saldo_agotado"] {
+        animation: none;
+        text-decoration: underline wavy;
+    }
 }
 .o-gts-Saldo-cifra {
     font-size: 2.6rem;
