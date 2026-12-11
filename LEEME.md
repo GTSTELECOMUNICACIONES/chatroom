@@ -43,7 +43,7 @@ más un arreglo del Panel).
 En los datos de una plantilla, «De dónde sale» tiene una tercera opción,
 **«Quien la envía»**: se rellena SOLO con el nombre del empleado que la manda (su ficha de
 Empleado; si no tiene, el de su usuario) desde
-«Nueva conversación» (con «Solo el nombre de pila», «José» y no «José
+«Nueva conversación», SIEMPRE con el nombre de pila (0.27.4: «José» y no «José
 Francisco Villatobas»). Para «Hola {{1}}, soy {{2}}» en GTS Racing, donde
 escriben José o David.
 

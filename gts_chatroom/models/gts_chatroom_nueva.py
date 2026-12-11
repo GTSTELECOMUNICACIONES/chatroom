@@ -248,9 +248,11 @@ class GtsChatroomNueva(models.TransientModel):
                 empleado = (
                     usuario.employee_id if "employee_id" in usuario._fields else False
                 )
-                valor = (empleado and empleado.name) or usuario.name or ""
-                if variable.formato == "nombre_pila":
-                    valor = solo_nombre_de_pila(usuario, "name", valor)
+                # SIEMPRE el nombre de pila, sin depender de «Cómo se pone»:
+                # «soy José», no «soy José Francisco Villatobas» (David).
+                valor = solo_nombre_de_pila(
+                    usuario, "name", (empleado and empleado.name) or usuario.name
+                )
             elif variable:
                 valor = variable.por_defecto or ""
             comandos.append((0, 0, {"posicion": n, "valor": valor}))
