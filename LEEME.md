@@ -410,3 +410,9 @@ no euros. Sin JS en la barra: el rojo sale de cambiar el `xmlid` del menú solo
 en lo que devuelve `load_web_menus` (`…menu_chatroom_saldo_agotado`, que no
 existe como registro) y de `saldo.css`. Si el portal no sabe el saldo, el menú
 dice solo «Saldo», sin color de alarma.
+
+## 19.0.0.26.1: «Para mí» pasa a «Mis chats»
+
+David, 11-12-2026: como operador, lo suyo son «mis chats». Solo cambia el
+rótulo del apartado del lateral (y el de su bandeja archivada); la clave
+`gts_mias` y la regla son las mismas.

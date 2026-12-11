@@ -92,7 +92,7 @@
                     <field name="usuario_id" options="{'no_create': True, 'no_open': True}" />
                 </group>
                 <div class="text-muted small">
-                    La conversación pasa a su «Para mí» y queda anotado quién se la pasó.
+                    La conversación pasa a sus «Mis chats» y queda anotado quién se la pasó.
                 </div>
                 <footer>
                     <button name="accion_pasar" type="object" string="Pasar" class="btn-primary" />

@@ -76,7 +76,7 @@ const APARTADOS = [
     // La BANDEJA DE ENTRADA: donde entra todo lo que nadie ha cogido
     // (David, 26-11-2026). Siempre abierta, con contador y bolita.
     ["gts_esperando", _t("Bandeja de entrada (sin atender)"), "fa fa-inbox"],
-    ["gts_mias", _t("Para mí"), "fa fa-user-circle-o"],
+    ["gts_mias", _t("Mis chats"), "fa fa-user-circle-o"],
     ["gts_contestada", _t("Contestadas sin asignar"), "fa fa-reply"],
     ["gts_otros", _t("Atendidas por compañeros"), "fa fa-users"],
     ["gts_ia", _t("Atendidos por la IA"), "fa fa-magic"],
