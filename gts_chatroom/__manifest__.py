@@ -8,10 +8,8 @@ Odoo nunca habla con Meta. Los mensajes van Odoo -> portal -> Gupshup -> Meta,
 y vuelven por el mismo camino. El portal es el que sabe el saldo, el relevo
 entre la IA y las personas, y las reglas de Meta.
 
-Este modulo anade a la pasarela de la OCA (`mail_gateway`) un tipo nuevo,
-`alma`, sin tocar nada suyo. Las conversaciones son canales de Discuss y los
-mensajes son mensajes normales de Odoo: si se desinstala, el historial se
-queda.
+Las conversaciones son canales de Conversaciones y los mensajes son mensajes
+normales de Odoo: si se desinstala, el historial se queda.
 
 La direccion del portal y las claves van en la ficha de la pasarela, nunca en
 el codigo: el repositorio es publico.
