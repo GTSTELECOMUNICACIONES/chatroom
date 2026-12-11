@@ -1,3 +1,14 @@
+/* El saldo en la barra del ChatRoom (David, 11-12-2026): «Saldo: 124.833 CR»
+   en negrita, verde con saldo y rojo sin él. ir_ui_menu.py cambia el xmlid
+   del menú a «…_agotado» cuando está a cero o cortada. */
+.o_main_navbar [data-menu-xmlid="gts_chatroom.menu_chatroom_saldo"] {
+    color: var(--bs-success, #198754) !important;
+    font-weight: 700;
+}
+.o_main_navbar [data-menu-xmlid="gts_chatroom.menu_chatroom_saldo_agotado"] {
+    color: var(--bs-danger, #dc3545) !important;
+    font-weight: 700;
+}
 .o-gts-Saldo-cifra {
     font-size: 2.6rem;
     font-weight: 700;

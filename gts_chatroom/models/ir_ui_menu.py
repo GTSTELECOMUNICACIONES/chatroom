@@ -9,9 +9,11 @@ MENU_ESPERANDO = "gts_chatroom.menu_chatroom_esperando"
 # que usa el ChatRoom, y no en el nombre de la aplicación: en el icono del
 # inicio quedaba feo (David, 26-11-2026).
 MENU_VERSION = "gts_chatroom.menu_chatroom_version"
-# «Saldo · 1.234» en la barra del ChatRoom (David, 10-12-2026). Sale de lo
+# «Saldo: 1.234 CR» en la barra del ChatRoom (David, 10-12-2026). Sale de lo
 # guardado en la última comprobación: aquí nunca se llama al portal.
 MENU_SALDO = "gts_chatroom.menu_chatroom_saldo"
+# No existe como registro: solo marca el menú para pintarlo en rojo.
+MENU_SALDO_AGOTADO = "gts_chatroom.menu_chatroom_saldo_agotado"
 
 
 class IrUiMenu(models.Model):
@@ -89,12 +91,20 @@ class IrUiMenu(models.Model):
         except Exception:
             _logger.exception("ChatRoom: no se pudo leer el saldo")
             return
+        # «Saldo: 124.833 CR», en negrita, verde y rojo al acabarse (David,
+        # 11-12-2026): con el número solo no se sabía si eran euros, dólares
+        # o qué. CR = créditos; lo explica la pantalla de Saldo al pulsarlo.
+        # El color lo pone saldo.css por el `data-menu-xmlid` que pinta la
+        # barra: para el rojo se cambia el xmlid SOLO en este diccionario,
+        # sin JS en la barra (un fallo ahí deja el backend en blanco).
         disponible = cuenta.get("saldo_disponible")
-        if cortada:
-            menu["name"] = self.env._("Saldo · sin saldo")
-        elif isinstance(disponible, int | float):
-            cifra = f"{int(disponible):,}".replace(",", ".")
-            menu["name"] = f"{menu['name']} · {cifra}"
+        conocido = isinstance(disponible, int | float)
+        if not (cortada or conocido):
+            return
+        cifra = f"{int(disponible):,}".replace(",", ".") if conocido else "0"
+        menu["name"] = self.env._("Saldo: %s CR", cifra)
+        if cortada or disponible <= 0:
+            menu["xmlid"] = MENU_SALDO_AGOTADO
 
     def _gts_version_corta(self, version):
         """«19.0.0.11.7» → «0.11.7»."""

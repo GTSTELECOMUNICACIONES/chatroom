@@ -400,3 +400,13 @@ actividad «Reconectar X» con responsable, `mail.activity` llama a
 `message_subscribe` del registro (y al cerrarla `action_feedback` publica en
 él): AttributeError dentro del webhook la primera vez que el portal mandara
 `reconectar: true`. Ahora hereda también `mail.thread`. Lo vio el port a la 18.
+
+## 19.0.0.26.0: «Saldo: 124.833 CR» en la barra
+
+David, 11-12-2026: con el número solo no se sabía si era dinero. La barra dice
+«Saldo: 124.833 CR», en negrita, verde con saldo y rojo a cero o con la cuenta
+cortada. Al pulsarlo, la pantalla de Saldo explica arriba que CR son créditos y
+no euros. Sin JS en la barra: el rojo sale de cambiar el `xmlid` del menú solo
+en lo que devuelve `load_web_menus` (`…menu_chatroom_saldo_agotado`, que no
+existe como registro) y de `saldo.css`. Si el portal no sabe el saldo, el menú
+dice solo «Saldo», sin color de alarma.
