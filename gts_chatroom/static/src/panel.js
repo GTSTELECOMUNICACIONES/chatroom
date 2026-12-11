@@ -21,7 +21,9 @@ export class GtsChatroomPanel extends Component {
         this.estado = useState({ datos: false, buzon: false, cargando: true });
         onWillStart(() => this.cargar());
         onMounted(() => {
-            this.reloj = browser.setInterval(() => this.cargar(), CADA_MS);
+            // Un fallo puntual (el servidor reiniciándose al actualizar) no
+            // saca una ventana de error: se reintenta a los 15 segundos.
+            this.reloj = browser.setInterval(() => this.cargar().catch(() => {}), CADA_MS);
         });
         onWillUnmount(() => browser.clearInterval(this.reloj));
     }

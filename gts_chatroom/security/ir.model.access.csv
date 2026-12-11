@@ -14,5 +14,3 @@ access_gts_chatroom_plantilla_variable_user,gts.chatroom.plantilla.variable usua
 access_gts_chatroom_plantilla_boton_user,gts.chatroom.plantilla.boton usuario,model_gts_chatroom_plantilla_boton,mail_gateway.gateway_user,1,1,1,1
 access_gts_chatroom_buzon_user,gts.chatroom.buzon usuario,model_gts_chatroom_buzon,mail_gateway.gateway_user,1,0,0,0
 access_gts_chatroom_buzon_admin,gts.chatroom.buzon admin,model_gts_chatroom_buzon,base.group_system,1,1,1,1
-access_gts_chatroom_vinculo_user,gts.chatroom.vinculo usuario,model_gts_chatroom_vinculo,mail_gateway.gateway_user,1,1,1,0
-access_gts_chatroom_vinculo_admin,gts.chatroom.vinculo admin,model_gts_chatroom_vinculo,base.group_system,1,1,1,1

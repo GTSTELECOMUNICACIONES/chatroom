@@ -7,7 +7,7 @@ class GtsChatroomVincular(models.TransientModel):
 
     tipo = fields.Selection(
         selection_add=[("ticket", "A un ticket")],
-        ondelete={"ticket": "set default"},
+        ondelete={"ticket": "cascade"},
     )
     ticket_nuevo = fields.Boolean(
         string="Crear un ticket nuevo",
@@ -29,11 +29,6 @@ class GtsChatroomVincular(models.TransientModel):
         string="Equipo",
         default=lambda self: self._default_equipo_id(),
     )
-
-    @api.model
-    def _default_tipo(self):
-        # Con Tickets instalado, lo normal es un ticket.
-        return "ticket"
 
     @api.model
     def _default_equipo_id(self):

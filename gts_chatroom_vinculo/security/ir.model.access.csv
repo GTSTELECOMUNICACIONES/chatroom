@@ -1,3 +1,5 @@
 id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_gts_chatroom_vinculo_user,gts.chatroom.vinculo usuario,model_gts_chatroom_vinculo,mail_gateway.gateway_user,1,1,1,0
+access_gts_chatroom_vinculo_admin,gts.chatroom.vinculo admin,model_gts_chatroom_vinculo,base.group_system,1,1,1,1
 access_gts_chatroom_vincular_user,gts.chatroom.vincular usuario,model_gts_chatroom_vincular,mail_gateway.gateway_user,1,1,1,1
 access_gts_chatroom_imputar_user,gts.chatroom.imputar usuario,model_gts_chatroom_imputar,mail_gateway.gateway_user,1,1,1,1

@@ -15,29 +15,28 @@ Módulo de Odoo para atender WhatsApp desde Odoo, contra el portal de Alma.
   campos de configuración, **nunca en el código**: así un módulo que se lleven
   no sirve de nada sin saber contra qué conecta.
 
-## Tickets y proyectos: los módulos puente (19.0.0.27.0, David 11-12-2026)
+## Módulos puente: tickets y proyectos (David 11-12-2026)
 
-El ChatRoom base sigue igual. Encima, un módulo pequeño por cada app de Odoo:
+**REGLA DE DAVID: el ChatRoom base sale limpio y TODO lo demás va en módulos
+aparte, opcionales.** Que algo de tickets no pueda estropear el ChatRoom de
+quien no usa tickets. La 0.27.0 lo metió en el base y en GTS Racing dio un
+error al actualizar; la **0.27.1** lo saca (el base queda como la 0.26.2,
+más un arreglo del Panel).
 
-- **`gts_chatroom`** trae lo común: `gts.chatroom.vinculo` ata una conversación
-  a cualquier ficha y, mientras esté activo, **copia cada mensaje** a su
-  historial como nota interna (sin `message_post`: así no se avisa a los
-  seguidores ni se le manda correo al cliente). Deja de copiar al dar la
-  conversación por resuelta (por cualquier camino), al cerrar la ficha o con
-  «Dejar de copiar». También estima el tiempo atendido (tramos con mensajes
-  del equipo; un silencio de más de 15 min corta). Sin módulo puente, los
-  botones no salen.
-- **`gts_chatroom_project`** («Alma ChatRoom · Proyectos»): vincular a una
-  tarea de un proyecto (o crearla) e imputar horas a su parte. Botón «WhatsApp»
-  en la tarea y en el proyecto (todas las de sus tareas).
-- **`gts_chatroom_helpdesk`** («Alma ChatRoom · Tickets», Enterprise):
-  ticket nuevo o uno abierto del cliente; horas al ticket. Depende del de
-  Proyectos porque los partes de un ticket cuelgan del proyecto de su equipo.
-
-En la cabecera del chat: **Vincular** (🔗) e **Imputar horas** (🕒). Al pulsar
-«Dar por resuelta» con algo vinculado, sale **«¿Imputar horas?»**: la cifra
-nace vacía y la pone quien atendió; la estimación se enseña como referencia
-(«Usar la estimación»).
+- **`gts_chatroom_vinculo`** («Vínculos», no se instala sola: la arrastran
+  los puentes). `gts.chatroom.vinculo` ata una conversación a una ficha y,
+  mientras esté activo, **copia cada mensaje** a su historial como nota
+  interna (sin `message_post`: no se avisa a seguidores ni se manda correo al
+  cliente). Deja de copiar al dar la conversación por resuelta, al cerrar la
+  ficha o con «Dejar de copiar». Estima el tiempo atendido (tramos con
+  mensajes del equipo; un silencio de más de 15 min corta). Botones
+  «Vincular» e «Imputar horas» en la cabecera, y «¿Imputar horas?» al
+  resolver una vinculada: la cifra la pone quien atendió.
+- **`gts_chatroom_helpdesk`** («Tickets», Enterprise): ticket nuevo o uno
+  abierto del cliente; horas al ticket. Depende de Vínculos y de
+  `helpdesk_timesheet`, **no** del de Proyectos.
+- **`gts_chatroom_project`** («Proyectos»): una tarea (o crearla); horas a la
+  tarea; botón «WhatsApp» en tarea y proyecto.
 
 ## Notas internas (19.0.0.22.0)
 

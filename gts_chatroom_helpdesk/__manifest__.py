@@ -24,7 +24,7 @@ Necesita el Servicio de asistencia de Odoo Enterprise con partes de horas.
     "website": "https://github.com/GTSTELECOMUNICACIONES/chatroom",
     # Depende del ChatRoom, que es AGPL-3.
     "license": "AGPL-3",
-    "depends": ["gts_chatroom_project", "helpdesk_timesheet"],
+    "depends": ["gts_chatroom_vinculo", "helpdesk_timesheet"],
     "data": [
         "wizards/gts_chatroom_vincular_views.xml",
         "views/helpdesk_ticket_views.xml",

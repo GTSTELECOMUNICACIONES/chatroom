@@ -3,9 +3,9 @@
     <record id="gts_chatroom_vincular_form_ticket" model="ir.ui.view">
         <field name="name">gts.chatroom.vincular.form (gts_chatroom_helpdesk)</field>
         <field name="model">gts.chatroom.vincular</field>
-        <field name="inherit_id" ref="gts_chatroom_project.gts_chatroom_vincular_form" />
+        <field name="inherit_id" ref="gts_chatroom_vinculo.gts_chatroom_vincular_form" />
         <field name="arch" type="xml">
-            <group name="tarea" position="before">
+            <group name="principal" position="after">
                 <group name="ticket" invisible="tipo != 'ticket'">
                     <field name="ticket_nuevo" />
                     <field

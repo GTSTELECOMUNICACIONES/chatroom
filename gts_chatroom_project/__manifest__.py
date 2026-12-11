@@ -14,9 +14,6 @@ parte de esa tarea. Odoo enseña una estimación del tiempo de conversación,
 pero la cifra la pone quien atendió: no se imputa nada sin confirmar.
 
 En la tarea y en el proyecto, un botón con todas sus conversaciones.
-
-Es también la base de «Alma ChatRoom · Tickets»: en Odoo los partes de horas
-de los tickets cuelgan de un proyecto.
 """,
     "version": "19.0.1.0.0",
     "category": "Discuss",
@@ -24,11 +21,9 @@ de los tickets cuelgan de un proyecto.
     "website": "https://github.com/GTSTELECOMUNICACIONES/chatroom",
     # Depende del ChatRoom, que es AGPL-3.
     "license": "AGPL-3",
-    "depends": ["gts_chatroom", "hr_timesheet"],
+    "depends": ["gts_chatroom_vinculo", "hr_timesheet"],
     "data": [
-        "security/ir.model.access.csv",
         "wizards/gts_chatroom_vincular_views.xml",
-        "wizards/gts_chatroom_imputar_views.xml",
         "views/project_views.xml",
     ],
 }
