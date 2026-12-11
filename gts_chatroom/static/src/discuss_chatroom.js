@@ -718,6 +718,31 @@ const atenderAntesDeEscribir = {
     async gtsComprobarSaldo() {
         await comprobarSaldo(this);
     },
+    /** «Recargar» en el cartel rojo (David, 11-12-2026): copia el código de
+     * recarga y abre la tienda, como el botón de la pantalla Saldo. */
+    async gtsRecargar(codigo) {
+        const notificaciones = this.env.services.notification;
+        if (codigo) {
+            try {
+                await browser.navigator.clipboard.writeText(codigo);
+                notificaciones.add(
+                    _t("Código %s copiado: pégalo en el pedido de la tienda.", codigo),
+                    { type: "info" }
+                );
+            } catch {
+                // Sin permiso de portapapeles: el código sigue a la vista.
+            }
+        }
+        const url = await this.env.services.orm.call("mail.gateway", "gts_url_recarga", []);
+        if (!url) {
+            notificaciones.add(
+                _t("Falta la dirección de la tienda: ponla en Ajustes › ChatRoom."),
+                { type: "warning" }
+            );
+            return;
+        }
+        browser.open(url, "_blank");
+    },
 };
 
 patch(DiscussContent.prototype, atenderAntesDeEscribir);

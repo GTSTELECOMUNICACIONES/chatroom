@@ -47,6 +47,14 @@ Empleado; si no tiene, el de su usuario) desde
 Francisco Villatobas»). Para «Hola {{1}}, soy {{2}}» en GTS Racing, donde
 escriben José o David.
 
+## Sin saldo (19.0.0.28.1-28.2, David 11-12-2026)
+
+«Saldo: 0 CR» parpadea en rojo en la barra. El cartel rojo de cuenta cortada
+ya no sale arriba del lateral («está un poco feo ahí»), solo en el sitio del
+cuadro de escribir, y lleva **Recargar** (copia el código y abre la tienda,
+`mail.gateway.gts_url_recarga`) además de «Ya he recargado, comprobar».
+Pendiente de decidir: si recarga cualquier operador o solo el administrador.
+
 ## Notas internas (19.0.0.22.0)
 
 En una conversación del ChatRoom, un mensaje que empieza por **`/nota`** es una

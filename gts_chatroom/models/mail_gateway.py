@@ -238,6 +238,19 @@ class MailGateway(models.Model):
         return resultado
 
     @api.model
+    def gts_url_recarga(self):
+        """Adónde lleva «Recargar» del cartel rojo de la conversación: la
+        tienda que dice el portal para la cuenta o, si no, la de Ajustes.
+        Sin llamar al portal: lo guardado de la última consulta."""
+        if not self.env.user.has_group("mail_gateway.gateway_user"):
+            raise AccessError(self.env._("No tienes acceso al ChatRoom."))
+        for pasarela in self._gts_pasarelas_alma():
+            url = pasarela._gts_cuenta().get("url_recarga")
+            if url:
+                return url
+        return self.env["ir.config_parameter"].sudo().get_param(PARAM_TIENDA) or False
+
+    @api.model
     def gts_saldo(self, comprobar=False):
         """La pantalla «Saldo» del ChatRoom (David, 10-12-2026): el saldo a la
         vista, «Recargar» y el consumo por día y por mes, sin entrar en
