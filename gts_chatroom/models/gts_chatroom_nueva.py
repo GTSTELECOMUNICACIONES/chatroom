@@ -214,7 +214,9 @@ class GtsChatroomNueva(models.TransientModel):
             plantilla = nueva.plantilla_id
             total = plantilla.variables_cuerpo or 0
             por_campo = {
-                v.posicion for v in plantilla.variable_ids if v.origen == "campo"
+                v.posicion
+                for v in plantilla.variable_ids
+                if v.origen in ("campo", "usuario")
             }
             libres = [n for n in range(1, total + 1) if n not in por_campo]
             nueva.posicion_mensaje = libres[0] if len(libres) == 1 else 0
@@ -239,6 +241,11 @@ class GtsChatroomNueva(models.TransientModel):
                 valor = valor_de_campo(registro, variable.campo)
                 if variable.formato == "nombre_pila":
                     valor = solo_nombre_de_pila(registro, variable.campo, valor)
+            elif variable and variable.origen == "usuario":
+                # El nombre de quien está enviando, no el de la ficha.
+                valor = self.env.user.name or ""
+                if variable.formato == "nombre_pila":
+                    valor = solo_nombre_de_pila(self.env.user, "name", valor)
             elif variable:
                 valor = variable.por_defecto or ""
             comandos.append((0, 0, {"posicion": n, "valor": valor}))

@@ -816,7 +816,13 @@ class GtsChatroomPlantillaVariable(models.Model):
         "«…» es motivo de rechazo.",
     )
     origen = fields.Selection(
-        [("libre", "Se escribe al enviar"), ("campo", "Un campo de la ficha")],
+        [
+            ("libre", "Se escribe al enviar"),
+            ("campo", "Un campo de la ficha"),
+            # «Hola Antonio, soy José» (David, 11-12-2026): en GTS Racing
+            # escriben José o David, y la plantilla dice quién es.
+            ("usuario", "Quien la envía"),
+        ],
         "De dónde sale",
         default="libre",
         required=True,

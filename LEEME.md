@@ -38,6 +38,14 @@ más un arreglo del Panel).
 - **`gts_chatroom_project`** («Proyectos»): una tarea (o crearla); horas a la
   tarea; botón «WhatsApp» en tarea y proyecto.
 
+## «Soy José»: el nombre de quien envía en la plantilla (19.0.0.27.2)
+
+En los datos de una plantilla, «De dónde sale» tiene una tercera opción,
+**«Quien la envía»**: se rellena con el nombre del usuario que la manda desde
+«Nueva conversación» (con «Solo el nombre de pila», «José» y no «José
+Francisco Villatobas»). Para «Hola {{1}}, soy {{2}}» en GTS Racing, donde
+escriben José o David.
+
 ## Notas internas (19.0.0.22.0)
 
 En una conversación del ChatRoom, un mensaje que empieza por **`/nota`** es una
