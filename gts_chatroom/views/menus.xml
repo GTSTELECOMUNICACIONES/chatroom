@@ -1,8 +1,11 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <odoo>
+    <!-- «Alma ChatRoom» (David, 11-12-2026): hay otro «ChatRoom» de otro
+         partner de Odoo y quien lo busque no tiene que confundirlos. El
+         español lo pone ir_ui_menu._gts_nombre_de_la_app al actualizar. -->
     <menuitem
         id="menu_chatroom_root"
-        name="ChatRoom"
+        name="Alma ChatRoom"
         web_icon="gts_chatroom,static/description/icon.png"
         groups="mail_gateway.gateway_user"
         sequence="45"
