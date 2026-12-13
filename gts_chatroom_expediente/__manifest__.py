@@ -3,7 +3,7 @@
     "summary": "«Guardar en el expediente» junto a «Descargar» en los adjuntos "
     "de las conversaciones del ChatRoom",
     "version": "18.0.0.1.0",
-    "category": "Discuss",
+    "category": "Productivity/Discuss",
     "author": "GTS Telecomunicaciones",
     "website": "https://github.com/GTSTELECOMUNICACIONES/chatroom",
     # Puente a un módulo AGPL (gts_chatroom, que hereda la AGPL de

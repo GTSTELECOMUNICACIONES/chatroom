@@ -16,7 +16,7 @@ pero la cifra la pone quien atendió: no se imputa nada sin confirmar.
 En la tarea y en el proyecto, un botón con todas sus conversaciones.
 """,
     "version": "18.0.1.0.0",
-    "category": "Discuss",
+    "category": "Productivity/Discuss",
     "author": "GTS Telecomunicaciones",
     "website": "https://github.com/GTSTELECOMUNICACIONES/chatroom",
     # Depende del ChatRoom, que es AGPL-3.

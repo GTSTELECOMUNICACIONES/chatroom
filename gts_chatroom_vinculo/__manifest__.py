@@ -16,7 +16,7 @@ no sabe nada de esto, y desinstalar los puentes lo deja como estaba.
   una conversación vinculada, pregunta si se imputan horas.
 """,
     "version": "18.0.1.0.0",
-    "category": "Discuss",
+    "category": "Productivity/Discuss",
     "author": "GTS Telecomunicaciones",
     "website": "https://github.com/GTSTELECOMUNICACIONES/chatroom",
     # Depende del ChatRoom, que es AGPL-3.
