@@ -18,4 +18,3 @@ from . import gts_chatroom_operadores
 from . import mail_guest_manage
 from . import gts_chatroom_buzon
 from . import gts_chatroom_panel
-from . import gts_chatroom_vinculo

@@ -143,7 +143,10 @@ class GtsChatroomVinculo(models.Model):
             "res_model": self._name,
             "view_mode": "list",
             "views": [
-                (self.env.ref("gts_chatroom.gts_chatroom_vinculo_list").id, "list")
+                (
+                    self.env.ref("gts_chatroom_vinculo.gts_chatroom_vinculo_list").id,
+                    "list",
+                )
             ],
             "domain": dominio,
             "target": "current",
@@ -303,40 +306,17 @@ class DiscussChannel(models.Model):
     def _gts_datos_cola(self):
         datos = super()._gts_datos_cola()
         vinculos = self.sudo().gts_vinculo_ids.filtered("activo")
-        datos["gts_puede_vincular"] = self._gts_puede_vincular()
         datos["gts_vinculos"] = [
             {"id": v.id, "nombre": v.nombre or ""} for v in vinculos
         ]
         return datos
-
-    @api.model
-    def _gts_puede_vincular(self):
-        """Hay algún módulo puente instalado (Tickets, Proyectos)."""
-        return "gts.chatroom.vincular" in self.env
-
-    def action_gts_vincular(self):
-        """El asistente de vincular lo trae el módulo puente."""
-        raise UserError(
-            self.env._(
-                "Para vincular una conversación hace falta el módulo «Alma "
-                "ChatRoom · Proyectos» o «Alma ChatRoom · Tickets»."
-            )
-        )
-
-    def action_gts_imputar(self, vinculos=None):
-        raise UserError(
-            self.env._(
-                "Para imputar horas hace falta el módulo «Alma ChatRoom · "
-                "Proyectos» o «Alma ChatRoom · Tickets»."
-            )
-        )
 
     def action_alma_resolver(self):
         """AL CERRAR, LAS HORAS (David, 11-12-2026): si estaba vinculada, se
         deja de copiar y se pregunta si se imputan horas a lo vinculado."""
         vinculos = self.sudo().gts_vinculo_ids.filtered("activo")
         resultado = super().action_alma_resolver()
-        if vinculos and self.alma_cola == "resuelta" and self._gts_puede_vincular():
+        if vinculos and self.alma_cola == "resuelta":
             return self.action_gts_imputar(vinculos=vinculos.ids)
         return resultado
 
