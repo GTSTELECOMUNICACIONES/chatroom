@@ -17,7 +17,7 @@ La direccion del portal y las claves van en la ficha de la pasarela, nunca en
 el codigo: el repositorio es publico.
 """,
     "version": "19.0.0.27.4",
-    "category": "Discuss",
+    "category": "Productivity/Discuss",
     "author": "GTS Telecomunicaciones",
     "website": "https://github.com/GTSTELECOMUNICACIONES/chatroom",
     # Heredada de mail_gateway, que es AGPL-3.

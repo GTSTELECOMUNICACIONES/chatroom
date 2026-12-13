@@ -19,7 +19,7 @@ En el ticket, un botón con sus conversaciones.
 Necesita el Servicio de asistencia de Odoo Enterprise con partes de horas.
 """,
     "version": "19.0.1.0.0",
-    "category": "Discuss",
+    "category": "Productivity/Discuss",
     "author": "GTS Telecomunicaciones",
     "website": "https://github.com/GTSTELECOMUNICACIONES/chatroom",
     # Depende del ChatRoom, que es AGPL-3.
