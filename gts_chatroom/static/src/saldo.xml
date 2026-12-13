@@ -10,6 +10,9 @@
                     <i class="fa fa-refresh me-1" t-att-class="{'fa-spin': estado.comprobando}" role="presentation"/>Comprobar ahora
                 </button>
             </div>
+            <div class="alert alert-light py-2 mb-3" role="status">
+                <i class="fa fa-info-circle me-1" role="presentation"/><b>CR = créditos</b>, no euros. Es la moneda del ChatRoom: cada mensaje y cada respuesta de la IA gastan créditos, y se compran en bonos con «Recargar». La cifra de la barra de arriba es el saldo disponible en créditos.
+            </div>
             <div t-if="d and !d.cuentas.length" class="alert alert-info">El ChatRoom todavía no tiene ninguna cuenta conectada.</div>
             <div class="row g-3" t-if="d">
                 <div class="col-lg-4" t-foreach="d.cuentas" t-as="c" t-key="c.id">
