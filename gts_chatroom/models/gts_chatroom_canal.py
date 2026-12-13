@@ -40,7 +40,7 @@ BANDEJAS = [
     ("esperando", "Sin atender", [("alma_cola", "=", "esperando")], 10),
     (
         "mias",
-        "Para mí",
+        "Mis chats",
         [("alma_es_mia", "=", True), ("alma_cola", "!=", "resuelta")],
         20,
     ),
