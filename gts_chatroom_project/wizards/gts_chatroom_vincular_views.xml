@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<odoo>
+    <record id="gts_chatroom_vincular_form" model="ir.ui.view">
+        <field name="name">gts.chatroom.vincular.form</field>
+        <field name="model">gts.chatroom.vincular</field>
+        <field name="arch" type="xml">
+            <form>
+                <div
+                    class="alert alert-info"
+                    role="status"
+                    invisible="not vinculos_activos"
+                >
+                    Ahora copia a: <field name="vinculos_activos" class="fw-bold" />
+                </div>
+                <group name="principal">
+                    <field name="canal_id" invisible="1" />
+                    <field name="partner_id" />
+                    <field name="cliente_id" invisible="1" />
+                    <field name="tipo" widget="radio" />
+                </group>
+                <group name="tarea" invisible="tipo != 'tarea'">
+                    <field name="proyecto_id" required="tipo == 'tarea'" />
+                    <field name="todos_los_proyectos" />
+                    <field name="tarea_nueva" />
+                    <field
+                        name="tarea_id"
+                        invisible="tarea_nueva"
+                        required="tipo == 'tarea' and not tarea_nueva"
+                    />
+                    <field
+                        name="tarea_nombre"
+                        invisible="not tarea_nueva"
+                        required="tipo == 'tarea' and tarea_nueva"
+                    />
+                </group>
+                <group name="copia">
+                    <field name="copiar_desde" />
+                    <field name="dejar_anteriores" invisible="not vinculos_activos" />
+                </group>
+                <footer>
+                    <button
+                        name="action_vincular"
+                        type="object"
+                        string="Vincular"
+                        class="btn-primary"
+                    />
+                    <button string="Cancelar" special="cancel" class="btn-secondary" />
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>

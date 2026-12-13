@@ -25,6 +25,11 @@ cambia respecto a la 19, todo comprobado contra `~/ref/odoo-18.0`:
   el `field_selector` de Odoo es de la 19) y `timezone.utc` (la 18 admite
   Python 3.10).
 - Sin `migrations/`: en la 18 se instala de cero.
+- **Sin `gts_chatroom_helpdesk` (Tickets)**: depende de `helpdesk_timesheet`,
+  que en la 18 es Enterprise. La 18 es Community: solo va el puente de
+  Proyectos (`project` y `hr_timesheet` son de Community). El de la OCA
+  (`helpdesk_mgmt`) es otro modelo y otra licencia; no se ha portado a él.
+  `gts_chatroom_project` no filtra plantillas: `is_template` es de la 19.
 
 Antes de subir, `tools/comprobar.sh` (el hook de pre-push) pasa además
 `tools/comprobar_api_de_rama.py` (API de la 19 que en la 18 no existe) y
@@ -44,6 +49,30 @@ blanco y ningún linter lo ve).
 - **El repositorio es PÚBLICO.** La dirección del portal y las claves van en
   campos de configuración, **nunca en el código**: así un módulo que se lleven
   no sirve de nada sin saber contra qué conecta.
+
+## Tickets y proyectos: los módulos puente (19.0.0.27.0, David 11-12-2026)
+
+El ChatRoom base sigue igual. Encima, un módulo pequeño por cada app de Odoo:
+
+- **`gts_chatroom`** trae lo común: `gts.chatroom.vinculo` ata una conversación
+  a cualquier ficha y, mientras esté activo, **copia cada mensaje** a su
+  historial como nota interna (sin `message_post`: así no se avisa a los
+  seguidores ni se le manda correo al cliente). Deja de copiar al dar la
+  conversación por resuelta (por cualquier camino), al cerrar la ficha o con
+  «Dejar de copiar». También estima el tiempo atendido (tramos con mensajes
+  del equipo; un silencio de más de 15 min corta). Sin módulo puente, los
+  botones no salen.
+- **`gts_chatroom_project`** («Alma ChatRoom · Proyectos»): vincular a una
+  tarea de un proyecto (o crearla) e imputar horas a su parte. Botón «WhatsApp»
+  en la tarea y en el proyecto (todas las de sus tareas).
+- **`gts_chatroom_helpdesk`** («Alma ChatRoom · Tickets», Enterprise):
+  ticket nuevo o uno abierto del cliente; horas al ticket. Depende del de
+  Proyectos porque los partes de un ticket cuelgan del proyecto de su equipo.
+
+En la cabecera del chat: **Vincular** (🔗) e **Imputar horas** (🕒). Al pulsar
+«Dar por resuelta» con algo vinculado, sale **«¿Imputar horas?»**: la cifra
+nace vacía y la pone quien atendió; la estimación se enseña como referencia
+(«Usar la estimación»).
 
 ## Notas internas (19.0.0.22.0)
 

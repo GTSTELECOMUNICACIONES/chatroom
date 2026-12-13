@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<odoo>
+    <!-- Las conversaciones vinculadas a una ficha: lo abren los botones
+         «WhatsApp» del ticket, la tarea y el proyecto (módulos puente). -->
+    <record id="gts_chatroom_vinculo_list" model="ir.ui.view">
+        <field name="name">gts.chatroom.vinculo.list</field>
+        <field name="model">gts.chatroom.vinculo</field>
+        <field name="arch" type="xml">
+            <list create="0" decoration-muted="not activo">
+                <field name="canal_id" string="Conversación" />
+                <field name="nombre" string="Vinculada a" />
+                <field name="desde" />
+                <field name="hasta" />
+                <field name="usuario_id" optional="show" />
+                <field name="activo" widget="boolean_toggle" readonly="1" />
+                <button
+                    name="action_gts_abrir_chat"
+                    type="object"
+                    string="Abrir el chat"
+                    icon="fa-comments"
+                    class="btn-link"
+                />
+                <button
+                    name="action_gts_desvincular"
+                    type="object"
+                    string="Dejar de copiar"
+                    icon="fa-chain-broken"
+                    class="btn-link"
+                    invisible="not activo"
+                />
+            </list>
+        </field>
+    </record>
+</odoo>
