@@ -326,6 +326,42 @@ class GtsChatroomNueva(models.TransientModel):
         canal.with_user(self.env.user).channel_pin(pinned=True)
         return canal
 
+    @api.model
+    def gts_whatsapp_desde(self, res_model, res_id):
+        """EL WHATSAPP DE UNA FICHA (David, 15-12-2026): la última conversación
+        con su contacto, en la ventana pequeña. Si la ventana de 24 horas
+        está cerrada, encima la plantilla para escribirle; si no hay
+        conversación, solo la plantilla."""
+        contexto = {
+            "gts_desde_registro": True,
+            "active_model": res_model,
+            "active_id": res_id,
+        }
+        Nueva = self.with_context(**contexto)
+        formulario = self.env["ir.actions.act_window"]._for_xml_id(
+            "gts_chatroom.action_chatroom_nueva"
+        )
+        formulario["context"] = contexto
+        nueva = Nueva.new(Nueva.default_get(list(Nueva._fields)))
+        if not nueva.gateway_id or not nueva.canal_id:
+            return formulario
+        canal = nueva._gts_preparar_canal()
+        siguiente = None if nueva.ventana_abierta else formulario
+        return self._gts_abrir_chat(canal, siguiente)
+
+    @api.model
+    def _gts_abrir_chat(self, canal, siguiente=None):
+        """La conversación en la ventana pequeña de chat, sin salir de la
+        ficha; luego `siguiente` (por defecto, cerrar el diálogo)."""
+        return {
+            "type": "ir.actions.client",
+            "tag": "gts_chatroom.abrir_chat",
+            "params": {
+                "canal_id": canal.id,
+                "next": siguiente or {"type": "ir.actions.act_window_close"},
+            },
+        }
+
     def _gts_cerrar_y_abrir(self, canal):
         # El lateral de Chats abre la conversación al cerrarse el diálogo.
         return {
@@ -338,8 +374,8 @@ class GtsChatroomNueva(models.TransientModel):
         self.ensure_one()
         canal = self._gts_preparar_canal()
         if self.res_model:
-            # Desde una ficha: se va a la conversación, en Chats.
-            return canal.action_alma_abrir()
+            # Desde una ficha: en la ventana pequeña, sin salir de ella.
+            return self._gts_abrir_chat(canal)
         return self._gts_cerrar_y_abrir(canal)
 
     def accion_enviar(self):
@@ -400,17 +436,8 @@ class GtsChatroomNueva(models.TransientModel):
                 message_type="comment",
                 subtype_xmlid="mail.mt_note",
             )
-        return {
-            "type": "ir.actions.client",
-            "tag": "display_notification",
-            "params": {
-                "type": "success",
-                "message": self.env._(
-                    "Enviado. La conversación está en el ChatRoom, en Chats."
-                ),
-                "next": {"type": "ir.actions.act_window_close"},
-            },
-        }
+        # Y la conversación en la ventana pequeña, para seguirla desde ahí.
+        return self._gts_abrir_chat(canal)
 
 
 class GtsChatroomNuevaDato(models.TransientModel):

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<templates xml:space="preserve">
+
+    <!-- «Pasarela» (OCA) pasa a ser el WhatsApp del ChatRoom. -->
+    <t t-name="gts_chatroom.ChatterWhatsapp" t-inherit="mail.Chatter" t-inherit-mode="extension">
+        <xpath expr="//button[hasclass('o-mail-Chatter-gateway')]" position="replace">
+            <button
+                class="o-mail-Chatter-gateway btn btn-secondary text-nowrap me-1"
+                type="button"
+                t-if="hasGatewayGroup"
+                t-att-class="{'my-2': !props.compactHeight}"
+                t-on-click="gtsWhatsapp"
+                title="Abre la última conversación del ChatRoom con este contacto, o una nueva con plantilla"
+            >
+                <i class="fa fa-whatsapp me-1" role="img" aria-hidden="true" />
+                <span>ChatRoom</span>
+            </button>
+        </xpath>
+    </t>
+
+</templates>
