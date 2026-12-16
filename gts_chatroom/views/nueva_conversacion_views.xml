@@ -15,7 +15,11 @@
                         <field name="telefono" placeholder="+34 6XX XX XX XX" />
                     </group>
                     <group name="canal">
-                        <field name="gateway_id" options="{'no_create': True, 'no_open': True}" />
+                        <field
+                            name="gateway_id"
+                            options="{'no_create': True, 'no_open': True}"
+                            context="{'gts_mis_canales': True}"
+                        />
                         <field name="canal_id" invisible="1" />
                         <field name="ventana_abierta" invisible="1" />
                     </group>

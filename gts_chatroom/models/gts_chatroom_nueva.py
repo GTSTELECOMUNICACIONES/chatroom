@@ -282,10 +282,12 @@ class GtsChatroomNueva(models.TransientModel):
         """La conversación con este contacto, creada si no la hay, con quien
         la abre dentro y fijada en su lateral."""
         self.ensure_one()
-        if self.gateway_id.integrated_webhook_state != "integrated":
-            raise UserError(
-                self.env._("El canal %s no está integrado.", self.gateway_id.name)
-            )
+        # La pasarela de la OCA solo la lee un administrador
+        # (`access_mail_gateway_system`): un operador que no lo es recibía
+        # «no tienes permiso» al enviar (José, GTS Racing, 16-12-2026).
+        pasarela = self.gateway_id.sudo()
+        if pasarela.integrated_webhook_state != "integrated":
+            raise UserError(self.env._("El canal %s no está integrado.", pasarela.name))
         canal = self._gts_buscar_canal()
         if not canal:
             token = self._gts_token()
@@ -316,7 +318,7 @@ class GtsChatroomNueva(models.TransientModel):
                 )
             nombre = self.partner_id.name or self.registro_nombre or f"+{token}"
             canal = self.env["mail.gateway.alma"]._get_channel(
-                self.gateway_id.sudo(),
+                pasarela,
                 token,
                 {"telefono": token, "nombre": nombre},
                 force_create=True,

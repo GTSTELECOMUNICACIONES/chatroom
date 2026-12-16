@@ -348,6 +348,27 @@ class MailGateway(models.Model):
                 )
 
     @api.model
+    def name_search(self, name="", domain=None, operator="ilike", limit=100):
+        """EL DESPLEGABLE «CANAL» DE UN OPERADOR. La pasarela solo la lee un
+        administrador, y quien no lo era recibía «no tienes permiso» al
+        abrir el desplegable de la nueva conversación (José, GTS Racing,
+        16-12-2026). Con `gts_mis_canales` busca con sudo, pero solo entre
+        los canales de SUS buzones, y devuelve solo id y nombre: ni el
+        token ni la configuración salen de aquí."""
+        if (
+            self.env.context.get("gts_mis_canales")
+            and not self.env.su
+            and self.env.user.has_group("mail_gateway.gateway_user")
+        ):
+            dominio = list(domain or []) + [
+                ("gts_buzon_id.usuario_ids", "in", self.env.uid)
+            ]
+            return super(MailGateway, self.sudo()).name_search(
+                name, dominio, operator, limit
+            )
+        return super().name_search(name, domain, operator, limit)
+
+    @api.model
     def _gts_pasarelas_alma(self):
         return self.sudo().search(
             [

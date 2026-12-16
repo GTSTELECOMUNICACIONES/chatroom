@@ -317,7 +317,9 @@ class GtsChatroomComunicado(models.Model):
                 self.plantilla_id.por_que_no
                 or self.env._("Esta plantilla no se puede enviar.")
             )
-        if self.gateway_id.integrated_webhook_state != "integrated":
+        # La pasarela solo la lee un administrador: con sudo, para que envíe
+        # también quien no lo es.
+        if self.gateway_id.sudo().integrated_webhook_state != "integrated":
             raise UserError(self.env._("La pasarela no está integrada."))
         self._comprobar_parametros()
         # Siempre de nuevo: las listas son dinámicas y quien está hoy puede
@@ -356,7 +358,7 @@ class GtsChatroomComunicado(models.Model):
         for inicio in range(0, len(pendientes), POR_LOTE):
             trozo = pendientes[inicio : inicio + POR_LOTE]
             cuerpo = {
-                "numero": _digitos(self.gateway_id.alma_numero),
+                "numero": _digitos(self.gateway_id.sudo().alma_numero),
                 "plantilla": {"id": self.plantilla_id.alma_id},
                 "destinatarios": [
                     {"a": d.telefono, "parametros": parametros} for d in trozo
