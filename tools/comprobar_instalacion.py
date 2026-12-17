@@ -159,6 +159,51 @@ def comprobar_function_en_noupdate(modulo):
     return fallos
 
 
+def comprobar_function_sin_api_model(modulo):
+    """Un <function> sin argumentos llama a un método que tiene que ser @api.model.
+
+    Sin argumentos, Odoo 19 desempaqueta el primero como ids
+    (`convert.py`, `_eval_xml`: `record_ids, *args = args`) y la instalación
+    revienta con «not enough values to unpack». Los linters no lo ven.
+
+    Ya pasó: gts_chatroom 19.0.0.28.1 no instalaba en una base nueva
+    (`_gts_nombre_de_la_app`, demo de abogados 19, 17-12-2026).
+    """
+    metodos = {}
+    for ruta in Path(RAIZ, modulo).rglob("*.py"):
+        lineas = ruta.read_text(encoding="utf-8").splitlines()
+        for numero, linea in enumerate(lineas):
+            encontrado = re.match(r"\s*def (\w+)\(", linea)
+            if not encontrado:
+                continue
+            previas = [x.strip() for x in lineas[max(0, numero - 3) : numero]]
+            metodos.setdefault(encontrado.group(1), []).append(
+                any(x.startswith("@api.model") for x in previas)
+            )
+    fallos = []
+    for ruta in xml_del_modulo(modulo):
+        try:
+            arbol = etree.parse(ruta)
+        except etree.XMLSyntaxError:
+            continue
+        for funcion in arbol.iter("function"):
+            if funcion.get("eval") or len(funcion):
+                continue
+            nombre = funcion.get("name")
+            if nombre in metodos and not any(metodos[nombre]):
+                fallos.append(
+                    Hallazgo(
+                        rel(ruta),
+                        funcion.sourceline,
+                        f"<function {nombre}> sin argumentos y el método "
+                        "no es @api.model",
+                        "La instalación revienta con «not enough values to "
+                        "unpack». Ponle @api.model o pásale eval=\"[[]]\"",
+                    )
+                )
+    return fallos
+
+
 def comprobar_sintaxis_retirada(modulo):
     fallos = []
     for ruta in xml_del_modulo(modulo):
@@ -579,6 +624,7 @@ def main():
         ("Grupos en vistas heredadas", comprobar_grupos_en_heredadas),
         ("Sintaxis retirada", comprobar_sintaxis_retirada),
         ("<function> en fichero noupdate", comprobar_function_en_noupdate),
+        ("<function> sin @api.model", comprobar_function_sin_api_model),
         ("Ficheros del manifest", comprobar_manifest),
         ("Orden de los ref() dentro de un fichero", comprobar_orden_de_refs),
     ]
