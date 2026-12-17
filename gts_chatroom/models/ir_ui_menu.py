@@ -1,6 +1,6 @@
 import logging
 
-from odoo import models
+from odoo import api, models
 
 _logger = logging.getLogger(__name__)
 
@@ -108,6 +108,7 @@ class IrUiMenu(models.Model):
         if cortada or disponible <= 0:
             menu["xmlid"] = MENU_SALDO_AGOTADO
 
+    @api.model
     def _gts_nombre_de_la_app(self):
         """«Alma ChatRoom» en TODOS los idiomas (David, 11-12-2026). El
         nombre del menú es traducible: al actualizar, Odoo solo reescribe el
