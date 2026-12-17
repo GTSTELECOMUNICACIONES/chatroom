@@ -35,6 +35,12 @@ más un arreglo del Panel).
 - **`gts_chatroom_helpdesk`** («Tickets», Enterprise): ticket nuevo o uno
   abierto del cliente; horas al ticket. Depende de Vínculos y de
   `helpdesk_timesheet`, **no** del de Proyectos.
+- **`gts_chatroom_helpdesk_mgmt`** («Tickets», **Community**): lo mismo sobre
+  el helpdesk de la OCA (`helpdesk_mgmt_timesheet`, que arrastra
+  `hr_timesheet_time_control` de OCA/timesheet). Es la pareja del anterior:
+  **nunca los dos**, que los dos definen `helpdesk.ticket`. Diferencias: la
+  OCA cierra con `closed` y no con `fold`, la descripción es obligatoria y el
+  parte necesita el proyecto del ticket (el del equipo, o puesto a mano).
 - **`gts_chatroom_project`** («Proyectos»): una tarea (o crearla); horas a la
   tarea; botón «WhatsApp» en tarea y proyecto.
 
