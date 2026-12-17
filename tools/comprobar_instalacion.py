@@ -198,7 +198,7 @@ def comprobar_function_sin_api_model(modulo):
                         f"<function {nombre}> sin argumentos y el método "
                         "no es @api.model",
                         "La instalación revienta con «not enough values to "
-                        "unpack». Ponle @api.model o pásale eval=\"[[]]\"",
+                        'unpack». Ponle @api.model o pásale eval="[[]]"',
                     )
                 )
     return fallos
