@@ -1,5 +1,5 @@
 {
-    "name": "Alma ChatRoom · Tickets",
+    "name": "Alma ChatRoom · Tickets de Helpdesk (Enterprise)",
     "summary": "Crea un ticket desde la conversación o la vincula a uno abierto; "
     "historial copiado y horas imputadas al ticket",
     "description": """
@@ -16,9 +16,10 @@ ticket, como si se apuntaran a mano en él.
 
 En el ticket, un botón con sus conversaciones.
 
-Necesita el Servicio de asistencia de Odoo Enterprise con partes de horas.
+Edición: SOLO Enterprise. Necesita el Servicio de asistencia de Odoo
+Enterprise con partes de horas (helpdesk_timesheet). En Community no instala.
 """,
-    "version": "19.0.1.0.0",
+    "version": "19.0.1.0.1",
     "category": "Productivity/Discuss",
     "author": "GTS Telecomunicaciones",
     "website": "https://github.com/GTSTELECOMUNICACIONES/chatroom",
