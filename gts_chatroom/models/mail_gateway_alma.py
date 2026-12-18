@@ -411,6 +411,9 @@ class MailGatewayAlma(models.AbstractModel):
         ):
             canal.sudo().alma_ultimo_mensaje = evento["fecha_mensaje"]
         self._post_process_message(nuevo, canal)
+        if nuevo.alma_origen == "contacto":
+            # Se abre la ventana de 24 h: el aviso de encima del cuadro se va.
+            canal._gts_avisar_cola()
 
     def _alma_ya_esta(self, gateway, canal, alma_id):
         """¿Este mensaje del portal ya esta en Odoo? Dos casos:
@@ -896,7 +899,7 @@ class MailGatewayAlma(models.AbstractModel):
                 )
             )
         canal = record.gateway_channel_id
-        cerrada = canal._alma_ventana_cerrada(por)
+        cerrada = canal._alma_ventana_cerrada(por, plantilla=bool(plantilla))
         if cerrada:
             raise MailDeliveryException(cerrada)
         texto = html2plaintext(self._get_message_body(record) or "").strip()

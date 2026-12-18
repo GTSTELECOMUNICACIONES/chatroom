@@ -18,10 +18,13 @@ import {
 import { DiscussAppCategory } from "@mail/discuss/core/public_web/discuss_app_category_model";
 import { compareDatetime } from "@mail/utils/common/misc";
 import { browser } from "@web/core/browser/browser";
+import { deserializeDateTime } from "@web/core/l10n/dates";
 import { _t } from "@web/core/l10n/translation";
 import { useService } from "@web/core/utils/hooks";
 import { patch } from "@web/core/utils/patch";
 import { session } from "@web/session";
+
+const { DateTime } = luxon;
 
 /**
  * LOS CHATS DENTRO DEL CHATROOM (David, 25 y 26-11-2026).
@@ -194,6 +197,8 @@ patch(Thread.prototype, {
         this.gts_corte_explicacion = fields.Attr(false);
         this.gts_codigo_recarga = fields.Attr(false);
         this.gts_saldo_texto = fields.Attr(false);
+        this.gts_ventana_cuenta = fields.Attr(false);
+        this.gts_escribir_hasta = fields.Attr(false);
     },
     _computeDiscussAppCategory() {
         if (this.channel_type === "gateway" && this.gts_cola) {
@@ -694,6 +699,24 @@ function deUnCompanero(thread) {
     );
 }
 
+// FUERA DE LAS 24 HORAS (David, 18-12-2026): José escribió a una alumna 25
+// horas después de su último mensaje y solo vio «Error del portal». Aviso
+// encima del cuadro, con la plantilla a mano; el cuadro se queda para las
+// notas. El servidor tampoco deja salir el texto libre.
+function fueraDeVentana(thread) {
+    if (
+        thread?.model !== "discuss.channel" ||
+        thread.channel_type !== "gateway" ||
+        !thread.gts_ventana_cuenta
+    ) {
+        return false;
+    }
+    if (!thread.gts_escribir_hasta) {
+        return true;
+    }
+    return deserializeDateTime(thread.gts_escribir_hasta) < DateTime.now();
+}
+
 const atenderAntesDeEscribir = {
     /** CUENTA CORTADA (David, 04-12-2026): «tiene que haber un cartel por
      * todos lados». Mientras el portal diga que la cuenta está cortada, no
@@ -711,6 +734,23 @@ const atenderAntesDeEscribir = {
     },
     get gtsDeUnCompanero() {
         return deUnCompanero(this.thread);
+    },
+    get gtsFueraDeVentana() {
+        return fueraDeVentana(this.thread);
+    },
+    get gtsUltimoDelCliente() {
+        const hasta = this.thread?.gts_escribir_hasta;
+        return hasta
+            ? deserializeDateTime(hasta).minus({ hours: 24 }).toLocaleString(DateTime.DATETIME_SHORT)
+            : "";
+    },
+    async gtsEnviarPlantilla() {
+        const accion = await this.env.services.orm.call(
+            "discuss.channel",
+            "action_gts_plantilla",
+            [[this.thread.id]]
+        );
+        await this.env.services.action.doAction(accion);
     },
     async gtsAtender() {
         await cambiarRelevo(this, this.thread, "action_alma_atender");

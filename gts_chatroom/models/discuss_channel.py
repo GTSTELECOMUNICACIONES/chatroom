@@ -22,6 +22,9 @@ NOTA = re.compile(r"^\s*/nota\b", re.IGNORECASE)
 # Lo mismo dentro del HTML del compositor, con lo que lo separe del texto.
 NOTA_EN_HTML = re.compile(r"/nota\b[\s:]*", re.IGNORECASE)
 
+# Meta: fuera de las 24 h desde el último mensaje del cliente, solo plantillas.
+VENTANA_WHATSAPP = timedelta(hours=24)
+
 # LA COLA SE DERIVA AQUI, de las piezas que manda el portal. Si el portal
 # mandara la etiqueta ya calculada, se perderia lo que el no previo. Y se
 # perdia: «humano, sin asignar, ya contestada» -el dueno contesta desde su
@@ -304,11 +307,70 @@ class DiscussChannel(models.Model):
         if self.alma_cola == "resuelta" and antes != "resuelta":
             self._gts_cerrar_para_todos()
 
-    def _alma_ventana_cerrada(self, por):
+    def _gts_es_whatsapp(self):
+        return (self.sudo().gateway_id.canal_tipo or "whatsapp") == "whatsapp"
+
+    def _gts_whatsapp_hasta(self):
+        """LA VENTANA DE 24 H DE WHATSAPP (David, 18-12-2026): José escribió a
+        una alumna 25 horas después de su último mensaje, Meta lo rechazó y
+        solo vio «Error del portal». En WhatsApp el portal no manda la
+        ventana (sí en Messenger e Instagram): se cuenta aquí desde el último
+        mensaje del cliente. False si el cliente no ha escrito nunca."""
+        self.ensure_one()
+        ultimo = (
+            self.env["mail.message"]
+            .sudo()
+            .search(
+                [
+                    ("model", "=", "discuss.channel"),
+                    ("res_id", "=", self.id),
+                    ("alma_origen", "=", "contacto"),
+                ],
+                order="date desc, id desc",
+                limit=1,
+            )
+        )
+        return ultimo.date + VENTANA_WHATSAPP if ultimo else False
+
+    def _gts_escribir_hasta(self):
+        """(cuenta, hasta): si hay ventana que cuente y hasta cuándo puede
+        escribir una persona texto libre. `hasta` False con `cuenta` es que
+        ya no puede (el cliente nunca escribió)."""
+        self.ensure_one()
+        if self._gts_es_whatsapp():
+            return True, self._gts_whatsapp_hasta()
+        return bool(self.alma_humano_hasta), self.alma_humano_hasta
+
+    def _gts_texto_fuera_de_whatsapp(self):
+        hasta = self._gts_whatsapp_hasta()
+        if not hasta:
+            return self.env._(
+                "Este cliente no ha escrito nunca por WhatsApp: solo se le puede "
+                "enviar una plantilla aprobada. Use «Enviar plantilla»."
+            )
+        return self.env._(
+            "Han pasado más de 24 horas desde el último mensaje del cliente "
+            "(%s): WhatsApp solo deja enviarle una plantilla aprobada. Use "
+            "«Enviar plantilla»; en cuanto el cliente conteste, podrá escribirle "
+            "con normalidad.",
+            fields.Datetime.to_string(
+                fields.Datetime.context_timestamp(self, hasta - VENTANA_WHATSAPP)
+            )[:16],
+        )
+
+    def _alma_ventana_cerrada(self, por, plantilla=False):
         """El motivo para no enviar, o vacío. Mejor frenarlo aquí que mandar
         a Meta algo que va a rechazar (respond.io lo deja fallar)."""
         self.ensure_one()
         ahora = fields.Datetime.now()
+        if self._gts_es_whatsapp():
+            # Fuera de las 24 h, una plantilla sí sale.
+            if plantilla:
+                return ""
+            hasta = self._gts_whatsapp_hasta()
+            if hasta and ahora <= hasta:
+                return ""
+            return self._gts_texto_fuera_de_whatsapp()
         hasta = self.alma_ia_hasta if por == "ia" else self.alma_humano_hasta
         if not hasta or ahora <= hasta:
             return ""
@@ -359,6 +421,7 @@ class DiscussChannel(models.Model):
         `gts_asignado_a` con el correo del usuario (`ir.http`): este mismo
         dato viaja por el bus a todos los miembros y no puede llevar «mía»."""
         self.ensure_one()
+        cuenta, hasta = self._gts_escribir_hasta()
         return {
             "id": self.id,
             "gts_cola": self.alma_cola or False,
@@ -367,6 +430,8 @@ class DiscussChannel(models.Model):
             "gts_canal_id": self.gateway_id.id or False,
             "gts_buzon_id": self.sudo().gateway_id.gts_buzon_id.id or False,
             "gts_spam": self.alma_motivo_bloqueo == "spam",
+            "gts_ventana_cuenta": cuenta,
+            "gts_escribir_hasta": hasta and fields.Datetime.to_string(hasta),
             **self.sudo().gateway_id._gts_datos_corte(),
         }
 
@@ -491,6 +556,34 @@ class DiscussChannel(models.Model):
             )
         self.sudo().unlink()
         return True
+
+    def action_gts_plantilla(self):
+        """«Enviar plantilla» del aviso de fuera de las 24 h: el diálogo de
+        conversación nueva con este contacto y este canal ya puestos. Se
+        llama con `orm.call` desde Chats (como «Pasar a otra persona»)."""
+        self.ensure_one()
+        canal = self.sudo()
+        enlace = (
+            self.env["res.partner.gateway.channel"]
+            .sudo()
+            .search(
+                [
+                    ("gateway_id", "=", canal.gateway_id.id),
+                    ("gateway_token", "=", canal.gateway_channel_token),
+                ],
+                limit=1,
+            )
+        )
+        accion = self.env["ir.actions.act_window"]._for_xml_id(
+            "gts_chatroom.action_chatroom_nueva"
+        )
+        contexto = {"default_gateway_id": canal.gateway_id.id}
+        if enlace.partner_id:
+            contexto["default_partner_id"] = enlace.partner_id.id
+        else:
+            contexto["default_telefono"] = "+" + _digitos(canal.gateway_channel_token)
+        accion["context"] = contexto
+        return accion
 
     def action_gts_pasar(self):
         """Abre «Pasar a otra persona». Se llama con `orm.call` desde Chats,

@@ -119,6 +119,22 @@
         </div>
     </t>
 
+    <!-- Fuera de las 24 h de WhatsApp: solo plantillas; el cuadro, para notas. -->
+    <t t-name="gts_chatroom.FueraDeVentana">
+        <div class="o-gts-FueraDeVentana alert alert-warning d-flex flex-wrap align-items-center justify-content-center gap-2 m-0 rounded-0 border-0 border-top p-2" role="alert">
+            <span>
+                <i class="fa fa-clock-o me-1" role="presentation"/>
+                <b>Fuera de la ventana de 24 horas.</b>
+                <t t-if="gtsUltimoDelCliente"> El cliente escribió por última vez el <t t-esc="gtsUltimoDelCliente"/>.</t>
+                <t t-else=""> El cliente no ha escrito nunca por WhatsApp.</t>
+                WhatsApp solo deja enviarle una plantilla aprobada; cuando conteste, se le puede escribir con normalidad. Las notas con <b>/nota</b> sí se pueden escribir.
+            </span>
+            <button class="btn btn-primary btn-sm" t-on-click="() => this.gtsEnviarPlantilla()">
+                <i class="fa fa-paper-plane me-1" role="presentation"/>Enviar plantilla
+            </button>
+        </div>
+    </t>
+
     <t t-inherit="mail.DiscussContent" t-inherit-mode="extension">
         <xpath expr="//Composer" position="replace">
             <t t-if="gtsCortada" t-call="gts_chatroom.CuentaCortada">
@@ -130,6 +146,7 @@
             <t t-elif="gtsSinAtender" t-call="gts_chatroom.AtenderParaEscribir"/>
             <t t-else="">
                 <t t-if="gtsDeUnCompanero" t-call="gts_chatroom.DeUnCompanero"/>
+                <t t-elif="gtsFueraDeVentana" t-call="gts_chatroom.FueraDeVentana"/>
                 <t>$0</t>
             </t>
         </xpath>
@@ -146,6 +163,7 @@
             <t t-elif="gtsSinAtender" t-call="gts_chatroom.AtenderParaEscribir"/>
             <t t-else="">
                 <t t-if="gtsDeUnCompanero" t-call="gts_chatroom.DeUnCompanero"/>
+                <t t-elif="gtsFueraDeVentana" t-call="gts_chatroom.FueraDeVentana"/>
                 <t>$0</t>
             </t>
         </xpath>

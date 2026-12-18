@@ -51,6 +51,17 @@ class MailNotification(models.Model):
                 "alma_estado": estado,
                 "notification_status": A_ODOO[estado],
             }
+            canal = notification.sudo().gateway_channel_id
+            if (
+                estado == "fallido"
+                and not (motivo or frase or detalle)
+                and canal
+                and canal._gts_es_whatsapp()
+                and canal._alma_ventana_cerrada("humano")
+            ):
+                # El portal lo rechaza sin decir por qué y es la ventana de
+                # 24 h (David, 18-12-2026: salía «Error del portal»).
+                motivo = "ventana_cerrada"
             if estado == "fallido":
                 vals.update(
                     {
